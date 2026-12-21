@@ -5,8 +5,8 @@ import json
 
 import httpx
 
-from chromaswarm.clone.history import CloneHistory, answer_text, pack, resumable, safe_payload, unpack
-from chromaswarm.state_machine.pipeline_state import BuildMode, CloneSource, PipelineState, Step
+from Cliene.clone.history import CloneHistory, answer_text, pack, resumable, safe_payload, unpack
+from Cliene.state_machine.pipeline_state import BuildMode, CloneSource, PipelineState, Step
 
 
 def fake_supabase():

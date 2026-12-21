@@ -3,8 +3,8 @@
 import asyncio
 from types import SimpleNamespace
 
-from chromaswarm.clone import viewer as v
-from chromaswarm.state_machine.pipeline_state import BuildMode, PipelineState, Step
+from Cliene.clone import viewer as v
+from Cliene.state_machine.pipeline_state import BuildMode, PipelineState, Step
 
 
 def _app(root, sid, installed=True):
@@ -39,7 +39,7 @@ def test_viewer_uses_the_builds_own_server_while_it_runs(tmp_path):
 
 
 def test_announce_sends_the_link_once_per_finished_build(tmp_path, monkeypatch):
-    from chromaswarm import main
+    from Cliene import main
     _app(tmp_path, "s-done")
     monkeypatch.setattr(main, "WORKSPACES", tmp_path)
     sent, saved = [], []

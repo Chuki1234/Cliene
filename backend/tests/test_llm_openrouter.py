@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from chromaswarm.agents.llm import LLMConfig, LLMError, OpenAICompatChat, reasoning_setting
+from Cliene.agents.llm import LLMConfig, LLMError, OpenAICompatChat, reasoning_setting
 
 OR = "https://openrouter.ai/api/v1"
 CATALOGUE = {

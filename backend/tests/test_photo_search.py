@@ -3,9 +3,9 @@
 import asyncio
 from types import SimpleNamespace
 
-from chromaswarm.developer import photo_search
-from chromaswarm.developer.content import build_copy
-from chromaswarm.state_machine.pipeline_state import PipelineState
+from Cliene.developer import photo_search
+from Cliene.developer.content import build_copy
+from Cliene.state_machine.pipeline_state import PipelineState
 
 
 def test_only_photo_messages_go_to_the_photo_search():
@@ -39,7 +39,7 @@ def test_picks_reach_the_page_first_and_are_credited(tmp_path):
 
 
 def test_a_pick_must_be_a_photo_shown_in_this_chat(tmp_path, monkeypatch):
-    from chromaswarm import main
+    from Cliene import main
     monkeypatch.setattr(main, "WORKSPACES", tmp_path)
     main.CHATS["pk"] = [{"role": "assistant", "text": "", "photos": [{"url": "https://img.test/a.jpg", "creator": "", "license": "CC0", "needs_credit": False}]}]
     sent = []

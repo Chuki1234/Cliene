@@ -9,13 +9,13 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from chromaswarm.attachments import AttachmentStore, MAX_FILE_BYTES, apply_to_state, validate_file
-from chromaswarm.agents.planner import page_sections
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.nextjs import render_section
-from chromaswarm.developer.template import template_zip
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import PipelineState, Step
+from Cliene.attachments import AttachmentStore, MAX_FILE_BYTES, apply_to_state, validate_file
+from Cliene.agents.planner import page_sections
+from Cliene.developer.content import build_copy
+from Cliene.developer.nextjs import render_section
+from Cliene.developer.template import template_zip
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import PipelineState, Step
 from test_build import FakeBuild, HAPPY, drive
 from test_clone import fake_reader
 
@@ -27,7 +27,7 @@ MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 80
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    from chromaswarm import main
+    from Cliene import main
     monkeypatch.setattr(main, "WORKSPACES", tmp_path)
     monkeypatch.setattr(main, "runner", PipelineRunner(Deps(artifacts_root=tmp_path)))
     with TestClient(main.app) as c:
@@ -87,7 +87,7 @@ def test_rejects_unsupported_or_masquerading_files(client, name, data):
 
 
 def test_limits_and_session_isolation(client, monkeypatch):
-    import chromaswarm.attachments as module
+    import Cliene.attachments as module
     assert upload(client, "product.png", PNG, session="other-session").status_code == 200
     assert client.get("/sessions/assets-test/attachments").json()["attachments"] == []
     monkeypatch.setattr(module, "MAX_FILES", 1)
@@ -122,7 +122,7 @@ def test_text_is_bounded_and_removed_from_state_when_attachment_removed(tmp_path
 
 
 def test_chat_context_reports_uploaded_files_without_claiming_vision(tmp_path):
-    from chromaswarm.main import design_summary
+    from Cliene.main import design_summary
     store = AttachmentStore(tmp_path, "chat-assets")
     store.add("logo.svg", SVG)
     store.add("brief.pdf", b"%PDF-1.7\nfixture")
@@ -196,7 +196,7 @@ def test_files_sent_while_a_clone_waits_for_approval_ask_for_approval_again(tmp_
 
 
 def test_upload_is_blocked_during_a_build(client, monkeypatch):
-    from chromaswarm import main
+    from Cliene import main
     main.RUNNING.add("assets-test")
     try:
         assert upload(client).status_code == 409
@@ -206,7 +206,7 @@ def test_upload_is_blocked_during_a_build(client, monkeypatch):
 
 @pytest.mark.parametrize("mode", ["creative", "clone"])
 def test_delete_after_handover_and_protect_active_build(client, monkeypatch, isolated_attachment_repository, mode):
-    from chromaswarm import main
+    from Cliene import main
     row = upload(client).json()["attachments"][0]
     url = f"/sessions/assets-test/attachments/{row['id']}"
     p = PipelineState(session_id="assets-test", mode=mode)
@@ -266,14 +266,14 @@ def test_abandon_failed_send_removes_partial_files(client):
 
 
 def test_storage_failure_never_falls_back_to_disk(client, tmp_path, monkeypatch):
-    from chromaswarm import attachment_repository as module
+    from Cliene import attachment_repository as module
     monkeypatch.setattr(module, '_repository', module.SupabaseAttachments(url='', key=''))
     assert upload(client).status_code == 503
     assert list(tmp_path.iterdir()) == []
 
 
 def test_submission_dispatches_once_when_receipt_is_retried(client, monkeypatch):
-    from chromaswarm import main
+    from Cliene import main
     calls = []
     async def fake_chat(sid, ws, text, web=False):
         calls.append(text)
@@ -296,9 +296,9 @@ def test_submission_dispatches_once_when_receipt_is_retried(client, monkeypatch)
 
 @pytest.mark.skipif(os.environ.get("CHROMASWARM_E2E") != "1", reason="real Next.js app; CHROMASWARM_E2E=1")
 def test_real_app_serves_uploaded_logo_photo_and_playable_video_and_exports_them(tmp_path):
-    from chromaswarm.build.runtime import LocalBuildRuntime
-    from chromaswarm.agents.planner import design_inputs
-    from chromaswarm.engines.design_spec import build_design_spec, render_tokens_css
+    from Cliene.build.runtime import LocalBuildRuntime
+    from Cliene.agents.planner import design_inputs
+    from Cliene.engines.design_spec import build_design_spec, render_tokens_css
     from test_creative_direction import state
     store = AttachmentStore(tmp_path, "export")
     logo = store.add("logo.svg", SVG)

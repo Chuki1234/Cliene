@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from chromaswarm.main import app
+from Cliene.main import app
 
 
 def test_ws_drives_pipeline():
@@ -44,7 +44,7 @@ def test_two_connections_opening_a_new_session_both_get_its_question(monkeypatch
 
     from fastapi import WebSocketDisconnect
 
-    from chromaswarm import main
+    from Cliene import main
 
     class Socket:
         def __init__(self):

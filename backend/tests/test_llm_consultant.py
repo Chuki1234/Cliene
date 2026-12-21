@@ -4,11 +4,11 @@ import asyncio
 
 import pytest
 
-from chromaswarm.agents.llm import LLMConfig, LLMError, parse_json_object
-from chromaswarm.agents.llm_consultant import LLMConsultant
-from chromaswarm.main import build_consultant
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Domain
+from Cliene.agents.llm import LLMConfig, LLMError, parse_json_object
+from Cliene.agents.llm_consultant import LLMConsultant
+from Cliene.main import build_consultant
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Domain
 
 
 class FakeChat:
@@ -144,7 +144,7 @@ def test_placeholder_key_means_not_configured():
 
 def test_ungrounded_philosophy_falls_back_to_engine_default(tmp_path):
     """Decision 7: prose citing a number the engines did not produce is rejected."""
-    from chromaswarm.engines.design_spec import Philosophy, philosophy_is_grounded
+    from Cliene.engines.design_spec import Philosophy, philosophy_is_grounded
 
     facts = {"section_padding_px": 128, "line_length": "45-72ch", "accent": "oklch(0.52 0.16 45)"}
     ok = Philosophy(statement="Thoáng.", principles=["Section 128px.", "Dòng 45-72ch.", "Accent oklch(0.52 0.16 45)."])
@@ -153,7 +153,7 @@ def test_ungrounded_philosophy_falls_back_to_engine_default(tmp_path):
 
 
 def test_llm_feedback_is_validated_and_merged():
-    from chromaswarm.state_machine.pipeline_state import Pillars
+    from Cliene.state_machine.pipeline_state import Pillars
 
     p = Pillars(theme="editorial-luxury", layout="visual-first", color="warm-paper #8a4b2a", margins="airy", scope="x")
     c = LLMConsultant(FakeChat([

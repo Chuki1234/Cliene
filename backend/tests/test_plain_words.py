@@ -2,18 +2,18 @@
 
 import asyncio
 
-from chromaswarm.agents.brief import BriefReader
-from chromaswarm.agents.chat import RuleChat
-from chromaswarm.agents.consultant import (
+from Cliene.agents.brief import BriefReader
+from Cliene.agents.chat import RuleChat
+from Cliene.agents.consultant import (
     RuleBasedConsultant,
     asks_to_pick,
     extract_cta,
     interpret_surface,
 )
-from chromaswarm.agents.layout_library import explain
-from chromaswarm.engines.palette import Mode, generate_palette
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Step
+from Cliene.agents.layout_library import explain
+from Cliene.engines.palette import Mode, generate_palette
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Step
 
 GENTLE = "nhẹ nhàng nữ tính, hồng pastel, nền sáng, cho khách thấy bảng giá ngay"
 

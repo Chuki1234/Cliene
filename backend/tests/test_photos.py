@@ -2,8 +2,8 @@
 
 import pytest
 
-from chromaswarm.developer import photos
-from chromaswarm.state_machine.pipeline_state import Domain
+from Cliene.developer import photos
+from Cliene.state_machine.pipeline_state import Domain
 
 CASES = [
     ("Trang web bán máy tình", Domain.ECOMMERCE, "tech"),           # typo in the diacritics still matches

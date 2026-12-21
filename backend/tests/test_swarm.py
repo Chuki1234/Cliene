@@ -6,8 +6,8 @@ import asyncio
 import pytest
 from playwright.async_api import async_playwright
 
-from chromaswarm.playwright_engine.demo import DEMO_PAGE
-from chromaswarm.playwright_engine.swarm import (
+from Cliene.playwright_engine.demo import DEMO_PAGE
+from Cliene.playwright_engine.swarm import (
     Agent,
     ColorReading,
     Rect,
@@ -129,7 +129,7 @@ def test_mobile_gutter_is_checked_at_375px():
     (32, 700, "#949494", False),  # large text: WCAG 3 / Lc 45 suffices
 ])
 def test_contrast_thresholds(size, weight, fg, expect_fail):
-    from chromaswarm.engines.color import apca_lc, parse_css_color, wcag_contrast
+    from Cliene.engines.color import apca_lc, parse_css_color, wcag_contrast
 
     f, b = parse_css_color(fg)[0], parse_css_color("#ffffff")[0]
     r = ColorReading(fg=fg, bg="#ffffff", font_size=size, font_weight=weight, rect=Rect(x=0, y=0, w=1, h=1),

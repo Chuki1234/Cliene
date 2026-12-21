@@ -3,11 +3,11 @@
 import io
 import zipfile
 
-from chromaswarm.agents.planner import Section
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.nextjs import content_file, images_file, render_section, scaffold
-from chromaswarm.developer.template import app_dir_for, template_zip
-from chromaswarm.state_machine.pipeline_state import CloneSource, Domain, PipelineState
+from Cliene.agents.planner import Section
+from Cliene.developer.content import build_copy
+from Cliene.developer.nextjs import content_file, images_file, render_section, scaffold
+from Cliene.developer.template import app_dir_for, template_zip
+from Cliene.state_machine.pipeline_state import CloneSource, Domain, PipelineState
 
 
 def state(**kw) -> PipelineState:
@@ -55,8 +55,8 @@ def test_clone_shows_the_references_own_name_whoever_owns_it():
 
 
 def test_images_file_and_guide_are_part_of_the_scaffold(tmp_path):
-    from chromaswarm.engines.design_spec import build_design_spec
-    from chromaswarm.agents.planner import design_inputs
+    from Cliene.engines.design_spec import build_design_spec
+    from Cliene.agents.planner import design_inputs
     s = state()
     s.pillars.theme, s.pillars.layout, s.pillars.color, s.pillars.margins = "warm-organic", "catalog", "light", "balanced"
     files = {f.path: f.content for f in scaffold("Dự án", build_design_spec(design_inputs(s, "Dự án")), ["https://a/1.jpg"])}
@@ -81,8 +81,8 @@ def test_zip_has_the_app_without_packages_or_build_output(tmp_path):
 
 def test_design_md_has_no_unformatted_placeholders():
     import re
-    from chromaswarm.agents.planner import design_inputs
-    from chromaswarm.engines.design_spec import build_design_spec, render_design_md
+    from Cliene.agents.planner import design_inputs
+    from Cliene.engines.design_spec import build_design_spec, render_design_md
     s = state(selected_page="clone", clone=CloneSource(url="https://x.vn", content_width=640))
     s.pillars.theme, s.pillars.layout, s.pillars.color, s.pillars.margins = "warm-organic", "catalog", "light", "balanced"
     md = render_design_md(build_design_spec(design_inputs(s, "X")))
@@ -94,9 +94,9 @@ VI_LETTERS = __import__("re").compile(r"[ăâđêôơưàảãạáằẳẵặ�
 
 
 def test_an_english_reference_is_rebuilt_in_english(tmp_path):
-    from chromaswarm.agents.planner import design_inputs
-    from chromaswarm.developer.i18n import normalise
-    from chromaswarm.engines.design_spec import build_design_spec
+    from Cliene.agents.planner import design_inputs
+    from Cliene.developer.i18n import normalise
+    from Cliene.engines.design_spec import build_design_spec
     assert normalise("en-US") == "en" and normalise("vi") == "vi" and normalise("de") == "en" and normalise(None) == "vi"
     s = state(selected_page="clone", clone=CloneSource(url="https://x.com", lang="en-US",
                                                        content={"site_title": "Studio North", "sections": {}}))
@@ -122,8 +122,8 @@ def test_vietnamese_pages_are_unchanged():
 
 
 def test_no_template_leaves_vietnamese_on_an_english_page():
-    from chromaswarm.developer.nextjs import BY_ID, BY_STRUCTURE
-    from chromaswarm.state_machine.pipeline_state import Domain
+    from Cliene.developer.nextjs import BY_ID, BY_STRUCTURE
+    from Cliene.state_machine.pipeline_state import Domain
     for dom in Domain:
         s = PipelineState(session_id="s", raw_prompt="x", domain=dom, selected_page="clone",
                           clone=CloneSource(url="https://x.com", lang="en"))

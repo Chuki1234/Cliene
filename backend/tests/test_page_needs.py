@@ -1,10 +1,10 @@
 """A Creative landing gets the parts its kind of site needs (agents/page_needs.py)."""
 
-from chromaswarm.agents.page_needs import missing
-from chromaswarm.agents.planner import page_sections
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.nextjs import render_section
-from chromaswarm.state_machine.pipeline_state import Domain, Pillars, PipelineState
+from Cliene.agents.page_needs import missing
+from Cliene.agents.planner import page_sections
+from Cliene.developer.content import build_copy
+from Cliene.developer.nextjs import render_section
+from Cliene.state_machine.pipeline_state import Domain, Pillars, PipelineState
 
 
 def state(prompt: str, domain: Domain, **kw) -> PipelineState:

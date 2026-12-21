@@ -3,17 +3,17 @@ fallback, GSAP / Three.js motion — all with fakes, no network."""
 
 import asyncio
 
-from chromaswarm.agents.planner import page_sections
-from chromaswarm.design.reference_vision import ScreenshotReader, to_dna, validate
-from chromaswarm.developer import uploads
-from chromaswarm.developer.motion_js import js_effects, motion_config, parse_config
-from chromaswarm.developer.nextjs import style_file, style_pages
-from chromaswarm.developer.photo_bot import PhotoBot
-from chromaswarm.developer.stylist import Stylist, StylePatch, validate_css
-from chromaswarm.engines.design_spec import build_design_spec
-from chromaswarm.qa.critic import Critique, Issue
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Domain, Pillars, PipelineState, Step
+from Cliene.agents.planner import page_sections
+from Cliene.design.reference_vision import ScreenshotReader, to_dna, validate
+from Cliene.developer import uploads
+from Cliene.developer.motion_js import js_effects, motion_config, parse_config
+from Cliene.developer.nextjs import style_file, style_pages
+from Cliene.developer.photo_bot import PhotoBot
+from Cliene.developer.stylist import Stylist, StylePatch, validate_css
+from Cliene.engines.design_spec import build_design_spec
+from Cliene.qa.critic import Critique, Issue
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Domain, Pillars, PipelineState, Step
 
 from test_build import HAPPY, DEAD, FakeBuild, drive, qa
 from test_uploads import png
@@ -155,7 +155,7 @@ def test_a_layer_that_breaks_qa_is_dropped(tmp_path):
 
 
 def test_clone_pages_are_never_restyled(tmp_path):
-    from chromaswarm.state_machine.pipeline_state import BuildMode
+    from Cliene.state_machine.pipeline_state import BuildMode
     p = PipelineState(session_id="c", mode=BuildMode.CLONE)
     assert p.mode is BuildMode.CLONE  # styling() checks the mode; covered end-to-end in test_build's clone runs
 
@@ -170,7 +170,7 @@ class Text:
 
 
 def test_images_are_generated_only_when_nothing_real_fits(tmp_path, monkeypatch):
-    import chromaswarm.developer.photo_bot as pb
+    import Cliene.developer.photo_bot as pb
     monkeypatch.setattr(pb, "stock_photos", lambda *a, **k: [])
     made = []
 
@@ -184,12 +184,12 @@ def test_images_are_generated_only_when_nothing_real_fits(tmp_path, monkeypatch)
     assert made == [["ceramic tea cup", "tea leaves", "kettle"]]
     assert len(photos) == 2 and all(p["generated"] and p["url"].startswith("uploads/generated-") for p in photos)
     assert uploads.resolve(tmp_path, "s-gen", photos[0]["url"]) is not None
-    from chromaswarm.developer.content import build_copy
+    from Cliene.developer.content import build_copy
     assert build_copy(state.model_copy(update={"page_photos": photos})).images[0].startswith("/images/generated-")
 
 
 def test_no_generation_when_curated_photos_exist(tmp_path, monkeypatch):
-    import chromaswarm.developer.photo_bot as pb
+    import Cliene.developer.photo_bot as pb
     monkeypatch.setattr(pb, "stock_photos", lambda *a, **k: ["https://images.unsplash.com/photo-1?x=1"])
     bot = PhotoBot(Text(), Text(), searcher=lambda q: [], fetcher=lambda c: [],
                    generator=lambda *a: (_ for _ in ()).throw(AssertionError("no")), root=tmp_path)
@@ -241,7 +241,7 @@ def test_layer_never_touches_colours_controls_or_mobile_columns():
 
 
 def test_standard_names_are_not_counted_as_bare_numbers():
-    from chromaswarm.qa.master import BARE_NUMBER
+    from Cliene.qa.master import BARE_NUMBER
     assert not BARE_NUMBER.search("Chuẩn bảo mật ISO 27001") and BARE_NUMBER.search("Đã bán 27001 đơn")
 
 
@@ -254,5 +254,5 @@ def test_layer_keeps_gutters_and_mobile_spans():
     '''
     clean, _ = validate_css(css, SECTIONS)
     assert "padding" not in clean and clean.count("span 2") == 1
-    from chromaswarm.qa.master import BARE_NUMBER
+    from Cliene.qa.master import BARE_NUMBER
     assert not BARE_NUMBER.search("chuẩn bảo mật iso 27001")  # the probe lowercases page text

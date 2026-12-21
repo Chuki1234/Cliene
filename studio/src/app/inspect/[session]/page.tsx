@@ -25,7 +25,7 @@ function InspectionPage() {
     return () => abort.abort();
   }, [session, retry]);
   return <main className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-8">
-    <Link href="/" className="text-sm text-accent underline underline-offset-4">← Chroma</Link>
+    <Link href="/" className="text-sm text-accent underline underline-offset-4">← Cliene</Link>
     <h1 className="text-xl font-semibold">Thành phần trang mẫu</h1>
     {error ? <div role="alert" className="space-y-3"><p>{error}</p><Button variant="outline" onClick={() => setRetry(n => n + 1)}>Thử tải lại</Button></div>
       : report ? <ReferenceInspection key={session} summary={report} session={session} initialReport={report} />

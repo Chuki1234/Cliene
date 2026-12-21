@@ -4,14 +4,14 @@ import json
 
 import pytest
 
-from chromaswarm.agents.creative_director import CreativeDirector, fallback, input_key, validate
-from chromaswarm.agents.knowledge import FILES, PROFILES, context, manifest
-from chromaswarm.agents.planner import base_page_sections, page_sections
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.copywriter import copy_key, facts_for
-from chromaswarm.developer.nextjs import page_file, render_section
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import BuildMode, Domain, Pillars, PipelineState, Step
+from Cliene.agents.creative_director import CreativeDirector, fallback, input_key, validate
+from Cliene.agents.knowledge import FILES, PROFILES, context, manifest
+from Cliene.agents.planner import base_page_sections, page_sections
+from Cliene.developer.content import build_copy
+from Cliene.developer.copywriter import copy_key, facts_for
+from Cliene.developer.nextjs import page_file, render_section
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import BuildMode, Domain, Pillars, PipelineState, Step
 from test_build import FakeBuild, HAPPY, drive
 
 
@@ -167,7 +167,7 @@ def test_clone_ignores_creative_decisions():
 
 
 def test_chat_knows_the_current_direction_including_next_page():
-    from chromaswarm.main import design_summary
+    from Cliene.main import design_summary
     p = state()
     p.design_md = "# DESIGN\n" + "Thông tin chung " * 100 + "\n## 2. Tokens"
     p.creative_direction = CreativeDirector(Model(proposal(p)))(p)

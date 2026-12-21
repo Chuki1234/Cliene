@@ -5,10 +5,10 @@ import asyncio
 import pytest
 from test_build import HAPPY, FakeBuild, drive
 
-from chromaswarm.agents.llm import LLMError
-from chromaswarm.qa.critic import DIMENSIONS, Critique, Issue, overall, parse_critique
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Step
+from Cliene.agents.llm import LLMError
+from Cliene.qa.critic import DIMENSIONS, Critique, Issue, overall, parse_critique
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Step
 
 GOOD = {"scores": {k: 7 for k in DIMENSIONS}, "strengths": ["Khoảng trắng tốt"],
         "issues": [{"where": "hero", "problem": "Ảnh nhỏ", "fix": "Ảnh tràn màn hình"}], "verdict": "Ổn"}

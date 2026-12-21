@@ -1,13 +1,13 @@
 """What every page of a generated site shares (developer/site.py): float contact, policy page, SEO files,
 owner's order list, VietQR, the catalog's sort and load-more, a hero that is never hidden."""
 
-from chromaswarm.agents.planner import Section
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.nextjs import render_section
-from chromaswarm.developer.real_content import parse
-from chromaswarm.developer.site import (ADMIN_PAGE_TSX, MIDDLEWARE_TS, POLICY_PAGE_TSX, SiteInfo, bank_code, icon_svg,
+from Cliene.agents.planner import Section
+from Cliene.developer.content import build_copy
+from Cliene.developer.nextjs import render_section
+from Cliene.developer.real_content import parse
+from Cliene.developer.site import (ADMIN_PAGE_TSX, MIDDLEWARE_TS, POLICY_PAGE_TSX, SiteInfo, bank_code, icon_svg,
                                         site_file, site_info)
-from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
 
 FORM = {"items": "Sourdough | 85k\nBánh kem | 280k", "contact": "45 Lê Đình Dương, Hải Châu · 6h30–20h · zalo 0905 111 222",
         "social": "facebook.com/bepnhamay\nhttp://evil.example/x", "bank": "Vietcombank | 0123 456 789 | Nguyen Van A",
@@ -55,8 +55,8 @@ def test_the_policy_page_says_only_true_things():
 
 def test_the_scaffold_ships_seo_files_float_contact_and_the_order_list():
     from tests.test_surfaces import spec_for
-    from chromaswarm.engines.presets import Surface
-    from chromaswarm.developer.nextjs import scaffold
+    from Cliene.engines.presets import Surface
+    from Cliene.developer.nextjs import scaffold
     files = {f.path: f.content for f in scaffold("Mây", spec_for(Surface.FLAT))}
     for path in ("app/sitemap.ts", "app/robots.ts", "app/not-found.tsx", "app/icon.svg", "app/chinh-sach/page.tsx",
                  "components/FloatContact.tsx", "content/site.ts", "app/quan-ly-don/page.tsx", "middleware.ts"):
@@ -72,7 +72,7 @@ def test_the_order_list_is_closed_without_a_password():
 
 
 def test_the_owner_hears_of_a_new_order_on_telegram():
-    from chromaswarm.developer.order import ORDER_ROUTE_TS
+    from Cliene.developer.order import ORDER_ROUTE_TS
     assert "TELEGRAM_BOT_TOKEN" in ORDER_ROUTE_TS and "api.telegram.org" in ORDER_ROUTE_TS
 
 
@@ -95,7 +95,7 @@ def test_catalog_sort_and_load_more_really_change_the_grid():
 
 
 def test_the_first_screen_is_never_hidden_to_be_revealed():
-    from chromaswarm.developer.motion_js import MOTION_TSX
+    from Cliene.developer.motion_js import MOTION_TSX
     assert "onScreen" in MOTION_TSX and "!onScreen" in MOTION_TSX
 
 

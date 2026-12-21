@@ -55,7 +55,7 @@ Audit trả bằng chứng để sửa rồi chạy lại; chưa có bộ tối 
 Từ thư mục project, với preview đang chạy:
 
 ```sh
-PYTHONPATH=backend backend/.venv/bin/python -m chromaswarm.clone.visual_audit \
+PYTHONPATH=backend backend/.venv/bin/python -m Cliene.clone.visual_audit \
   --reference https://resend.com/ --built http://localhost:3003/ \
   --selector canvas --viewport 1440x900 --fps 30 --duration-ms 4500 \
   --out workspaces/s-clone-resend-live-3d-20261207/evaluation/recheck

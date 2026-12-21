@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Label } from "@/components/ui/label";
 
 type SectionPreview = { id: string; name?: string; source: string; sketch: string; width: number; height: number; top: number };
@@ -74,12 +75,15 @@ export function SketchCard({ stage, result, session }: { stage: "read" | "built"
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-0 flex-1 space-y-2">
               <Label htmlFor={selectId} className="text-xs text-fg-2">Chọn section · {previews.length} phần</Label>
-              <NativeSelect id={selectId} value={String(index)} onChange={e => setIndex(Number(e.target.value))} className="w-full">
-                {previews.map((p, i) => <NativeSelectOption key={p.id} value={String(i)}>{i + 1}. {p.name ?? p.id}</NativeSelectOption>)}
-              </NativeSelect>
+              <Select value={String(index)} onValueChange={v => setIndex(Number(v))}>
+                <SelectTrigger id={selectId}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {previews.map((p, i) => <SelectItem key={p.id} value={String(i)}>{i + 1}. {p.name ?? p.id}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
-            <Button type="button" variant="outline" size="sm" disabled={index <= 0} onClick={() => setIndex(index - 1)} aria-label="Section trước">←</Button>
-            <Button type="button" variant="outline" size="sm" disabled={index >= previews.length - 1} onClick={() => setIndex(index + 1)} aria-label="Section sau">→</Button>
+            <Button type="button" variant="outline" size="icon" disabled={index <= 0} onClick={() => setIndex(index - 1)} aria-label="Section trước">←</Button>
+            <Button type="button" variant="outline" size="icon" disabled={index >= previews.length - 1} onClick={() => setIndex(index + 1)} aria-label="Section sau">→</Button>
           </div>
           <p className="text-xs text-fg-3" aria-live="polite">{active.name ?? active.id} · {active.width} × {active.height}px · y = {active.top}px</p>
           <div className="grid min-w-0 gap-4 md:grid-cols-2" key={active.id}>
@@ -95,12 +99,11 @@ export function SketchCard({ stage, result, session }: { stage: "read" | "built"
         </ul>
       ) : <p role="status" className="text-sm text-fg-2">Chưa có ảnh sketch cho lần đọc này.</p>}
       {stage === "read" && !active && pairs.length > 0 && <p className="text-xs text-fg-3">Bản lưu cũ ghép ảnh theo màn hình. Đọc lại trang mẫu để tạo sketch riêng theo section.</p>}
-      {!!data.gaps && <details className="text-xs text-fg-2">
-        <summary className="cursor-pointer py-2 focus-visible:outline-accent">Chi tiết kiểm tra phần đọc thiếu</summary>
+      {!!data.gaps && <Disclosure className="text-xs text-fg-2" summaryClassName="min-h-11 py-2" summary="Chi tiết kiểm tra phần đọc thiếu">
         <p className="py-2">Lần đầu phủ {data.coverage_before}% trang; đo lại {data.gaps} vùng, thêm {data.remeasured} phần. Khung đỏ trong sketch đánh dấu vùng cần kiểm tra.</p>
         {(data.described ?? []).filter(d => d.seen).map((d, i) => <p key={i}>({d.x}, {d.y}) · {d.w} × {d.h}px: {d.seen!.count} × {d.seen!.kind} — {d.seen!.note}</p>)}
-      </details>}
-      {active && <a className="inline-flex w-fit items-center gap-1 text-xs text-fg-2 underline underline-offset-4" href={`${base}${active.sketch}`} target="_blank" rel="noreferrer">Mở sketch gốc<ExternalLink className="size-3" /></a>}
+      </Disclosure>}
+      {active && <a className="inline-flex min-h-11 w-fit items-center gap-1 text-xs text-fg-2 underline underline-offset-4" href={`${base}${active.sketch}`} target="_blank" rel="noreferrer">Mở sketch gốc<ExternalLink className="size-3" /></a>}
     </Card>
   );
 }

@@ -3,10 +3,10 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from chromaswarm.clone import motion
-from chromaswarm.clone.motion_check import CANVAS_JS, probe_models, visit_motion_targets
-from chromaswarm.qa.reference_inspector import CONTEXT_HOOK
-from chromaswarm.playwright_engine.swarm import SwarmOverlay
+from Cliene.clone import motion
+from Cliene.clone.motion_check import CANVAS_JS, probe_models, visit_motion_targets
+from Cliene.qa.reference_inspector import CONTEXT_HOOK
+from Cliene.playwright_engine.swarm import SwarmOverlay
 
 SITE = '''<!doctype html><style>body{margin:0}.frame{overflow:hidden;width:280px;height:120px;margin:40px}
 #track{width:600px;height:100px;animation:slide 1.5s linear infinite}
