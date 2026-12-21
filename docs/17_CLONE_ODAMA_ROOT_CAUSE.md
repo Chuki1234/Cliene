@@ -85,9 +85,9 @@ xác nhận **slow-gpu**, không gán chung mọi guard thành nguyên nhân đ�
 5. **Thông báo lỗi quy sai trách nhiệm cho URL.** Graph reset clone trước khi tạo notice, làm mất
    URL trong thông báo, rồi yêu cầu người dùng kiểm tra link dù nguồn trả được trang và Reader lỗi.
 
-Vị trí code: `backend/chromaswarm/clone/reader.py:331`, `reader.py:335`, `reader.py:337`,
-`backend/chromaswarm/clone/reader.js:33`, `reader.js:35`,
-`backend/chromaswarm/state_machine/graph.py:415`.
+Vị trí code: `backend/Cliene/clone/reader.py:331`, `reader.py:335`, `reader.py:337`,
+`backend/Cliene/clone/reader.js:33`, `reader.js:35`,
+`backend/Cliene/state_machine/graph.py:415`.
 
 ## Hướng sửa được bằng chứng hỗ trợ
 

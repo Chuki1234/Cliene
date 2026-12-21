@@ -2,10 +2,10 @@ import asyncio
 
 import pytest
 
-from chromaswarm.agents.consultant import RuleBasedConsultant
-from chromaswarm.engines.style_dna import StyleDNA
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Step
+from Cliene.agents.consultant import RuleBasedConsultant
+from Cliene.engines.style_dna import StyleDNA
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Step
 
 
 def run(coro):
@@ -85,7 +85,7 @@ def test_screenshot_without_url_triggers_recommendation(runner):
 
 
 def test_url_reference_is_scraped_into_design_md(tmp_path):
-    from chromaswarm.engines.style_dna import RawStyleSample, analyze
+    from Cliene.engines.style_dna import RawStyleSample, analyze
 
     async def fake_scrape(url):
         return analyze(RawStyleSample(source_url=url, viewport_w=1440, viewport_h=900, page_height=3000,
@@ -125,7 +125,7 @@ def test_consultant_matching():
 
 
 def test_cta_and_title_extraction():
-    from chromaswarm.agents.consultant import extract_cta, project_title
+    from Cliene.agents.consultant import extract_cta, project_title
 
     assert extract_cta("Người 30-45 tuổi, muốn họ bấm Đặt lịch xem showroom") == "Đặt lịch xem showroom"
     assert extract_cta("Dân văn phòng, hành động chính: Mua ngay") == "Mua ngay"
@@ -164,8 +164,8 @@ def test_b7_empty_feedback_stays_at_gate(runner):
 
 def test_cam_giac_is_not_the_colour_orange():
     """'cảm giác' folds to 'cam giac'; it must not change the brand colour to cam (orange)."""
-    from chromaswarm.agents.consultant import named_color
-    from chromaswarm.state_machine.pipeline_state import Pillars
+    from Cliene.agents.consultant import named_color
+    from Cliene.state_machine.pipeline_state import Pillars
 
     p = Pillars(theme="editorial-luxury", layout="visual-first", color="dark #0f8f7f", margins="airy", scope="x")
     changes = RuleBasedConsultant().interpret_feedback("cho mình cảm giác ấm áp, gần gũi hơn một chút", p)
@@ -177,7 +177,7 @@ def test_cam_giac_is_not_the_colour_orange():
 
 
 def test_scope_in_several_messages_is_judged_together(tmp_path):
-    from chromaswarm.agents.consultant import RuleBasedConsultant, extract_cta
+    from Cliene.agents.consultant import RuleBasedConsultant, extract_cta
 
     class Strict(RuleBasedConsultant):  # like the LLM: clear only with an audience AND an action
         def interpret(self, pillar, answer):
@@ -202,5 +202,5 @@ def test_scope_in_several_messages_is_judged_together(tmp_path):
 
 
 def test_cta_after_quan_trong_nhat():
-    from chromaswarm.agents.consultant import extract_cta
+    from Cliene.agents.consultant import extract_cta
     assert extract_cta("18-50 tuổi, dùng điện thoại. Hành động quan trọng nhất: Mua hàng.") == "Mua hàng"

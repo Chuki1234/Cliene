@@ -1,12 +1,12 @@
 # So sánh model: model nào clone trang đề bài tới 100% giao diện
 
 Mục tiêu: có số liệu để chọn model cho bộ công cụ Clone, dựa trên việc model nào biến một trang đề bài thành
-code Next.js **giống 100% giao diện** của trang đó. Mã nguồn ở `backend/chromaswarm/bench/`, test ở
+code Next.js **giống 100% giao diện** của trang đó. Mã nguồn ở `backend/Cliene/bench/`, test ở
 `backend/tests/test_bench.py`.
 
 ```sh
 cd backend
-uv run python -m chromaswarm.bench --sites <tên trong clone/suite.json> --runs 2 --rounds 3 \
+uv run python -m Cliene.bench --sites <tên trong clone/suite.json> --runs 2 --rounds 3 \
   --models sonnet,qwen-max,qwen-flash,fake --baseline --refresh-refs --max-cost 25
 ```
 
@@ -85,7 +85,7 @@ Mỗi đợt chạy ghi vào `workspaces/_bench/runs/<thời gian>/`:
 - `results.json`: toàn bộ số liệu, kể cả từng vòng;
 - mỗi lượt có `round-N/` với câu trả lời, hai file code và ảnh so sánh.
 
-`uv run python -m chromaswarm.bench --rerender <thư mục đợt chạy>` tạo lại báo cáo từ `results.json`.
+`uv run python -m Cliene.bench --rerender <thư mục đợt chạy>` tạo lại báo cáo từ `results.json`.
 
 ## Giới hạn
 

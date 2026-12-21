@@ -1,9 +1,9 @@
 """Clone templates: sections understood and built as real components, words matched by place (owned site)."""
 
-from chromaswarm.agents.planner import Section
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.nextjs import render_section
-from chromaswarm.state_machine.pipeline_state import PipelineState
+from Cliene.agents.planner import Section
+from Cliene.developer.content import build_copy
+from Cliene.developer.nextjs import render_section
+from Cliene.state_machine.pipeline_state import PipelineState
 
 TYPE = {"h1": {"size": 60, "weight": 700, "leading": 1.0, "tracking": 0, "case": "", "uses": 1},
         "brand": {"size": 20, "weight": 600, "leading": 1.4, "tracking": 0, "case": "", "uses": 1},
@@ -68,7 +68,7 @@ def test_faq_rows_split_question_and_answer_and_open():
     code, words = _render(sec)
     values = list(words.values())
     assert "What is FormCV?" in values and "FormCV is a free online CV builder." in values
-    assert code.count("<details") == 2 and "grid-template-columns: minmax(0, 454px)" in code
+    assert code.count("<Disclosure ") == 2 and "<details" not in code and 'import { Disclosure } from "@/components/Controls"' in code and "grid-template-columns: minmax(0, 454px)" in code
 
 
 def test_a_frame_around_the_main_content_is_a_wrapper_not_a_card():

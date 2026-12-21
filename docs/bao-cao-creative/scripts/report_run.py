@@ -6,7 +6,7 @@ import asyncio, json, sys, time
 from pathlib import Path
 
 sys.path.insert(0, "tests")
-from chromaswarm.agents import llm
+from Cliene.agents import llm
 
 CALLS: list[dict] = []
 STEP = {"now": "B1"}
@@ -25,15 +25,15 @@ ENV = {"CHROMASWARM_LLM_MODEL": "qwen/qwen3.8-flash", "CHROMASWARM_LLM_MODEL_COD
        "CHROMASWARM_LLM_MODEL_VISION": "qwen/qwen3.8-flash", "CHROMASWARM_LLM_BASE_URL": "https://openrouter.ai/api/v1",
        "CHROMASWARM_LLM_API_KEY": "measure-only"}
 
-from chromaswarm.build.runtime import LocalBuildRuntime
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.agents.llm_consultant import LLMConsultant
-from chromaswarm.agents.brief import build_brief_reader
-from chromaswarm.developer.copywriter import build_copywriter
-from chromaswarm.developer.photo_bot import build_photo_bot
-from chromaswarm.developer.stylist import build_stylist
-from chromaswarm.qa.section_eye import build_section_eye
-from chromaswarm.design.reference_vision import build_screenshot_reader
+from Cliene.build.runtime import LocalBuildRuntime
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.agents.llm_consultant import LLMConsultant
+from Cliene.agents.brief import build_brief_reader
+from Cliene.developer.copywriter import build_copywriter
+from Cliene.developer.photo_bot import build_photo_bot
+from Cliene.developer.stylist import build_stylist
+from Cliene.qa.section_eye import build_section_eye
+from Cliene.design.reference_vision import build_screenshot_reader
 from test_build import drive
 
 root = Path(sys.argv[1])

@@ -2,8 +2,8 @@
 
 from fastapi.testclient import TestClient
 
-from chromaswarm.agents.llm import LLMError
-from chromaswarm.agents.web_search import OFFERED, REQUIRED, WebAnswer, WebSearch, build_web_search, sources_from
+from Cliene.agents.llm import LLMError
+from Cliene.agents.web_search import OFFERED, REQUIRED, WebAnswer, WebSearch, build_web_search, sources_from
 
 OPENROUTER = {"CHROMASWARM_LLM_MODEL": "qwen/qwen3.8-flash", "CHROMASWARM_LLM_API_KEY": "k",
               "CHROMASWARM_LLM_BASE_URL": "https://openrouter.ai/api/v1"}
@@ -64,7 +64,7 @@ def test_only_built_for_an_openrouter_model_and_can_be_switched_off():
 
 
 def test_web_message_answers_with_sources_and_keeps_the_pending_question(monkeypatch):
-    from chromaswarm import main
+    from Cliene import main
 
     class Fake:
         def __init__(self):
@@ -96,7 +96,7 @@ def test_web_message_answers_with_sources_and_keeps_the_pending_question(monkeyp
 
 
 def test_web_message_without_search_configured_is_an_error_not_an_answer(monkeypatch):
-    from chromaswarm import main
+    from Cliene import main
 
     monkeypatch.setattr(main, "web_search", None)
     with TestClient(main.app).websocket_connect("/ws/session/web-off") as ws:
@@ -110,7 +110,7 @@ def test_web_message_without_search_configured_is_an_error_not_an_answer(monkeyp
 
 
 def test_failed_search_reports_an_error(monkeypatch):
-    from chromaswarm import main
+    from Cliene import main
 
     class Down:
         def answer(self, message, context):

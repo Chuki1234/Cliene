@@ -2,11 +2,11 @@
 
 import pytest
 
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.copywriter import facts_for, validate
-from chromaswarm.developer.i18n import copy_en
-from chromaswarm.qa.ai_tells import copy_tells, find
-from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+from Cliene.developer.content import build_copy
+from Cliene.developer.copywriter import facts_for, validate
+from Cliene.developer.i18n import copy_en
+from Cliene.qa.ai_tells import copy_tells, find
+from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
 
 from tests.test_copywriter import good, state
 
@@ -76,7 +76,7 @@ def _saas_state():
 
 
 def test_product_preview_never_lists_plans_as_records():
-    from chromaswarm.developer.app_pages import preview_props
+    from Cliene.developer.app_pages import preview_props
     copy = build_copy(_saas_state())
     props = preview_props(copy)
     plans = {i.name for i in copy.items}
@@ -94,15 +94,15 @@ def test_copywriter_preview_is_used_when_valid_and_dropped_when_not():
                    ["Túi tote canvas", "SKU TT-003 · còn 0", "Hết hàng"]]}
     out = validate({**good(base), "preview": pv}, base, facts_for(st, base))
     assert out["preview"]["rows"][0][0] == "Áo thun basic trắng M"
-    from chromaswarm.developer.creative_copy import apply_written_copy
+    from Cliene.developer.creative_copy import apply_written_copy
     assert apply_written_copy(base, out).preview_rows[2][2] == "Hết hàng"
     bad = {**pv, "rows": pv["rows"][:2]}
     assert validate({**good(base), "preview": bad}, base, facts_for(st, base))["preview"] is None
 
 
 def test_closing_band_has_both_actions_and_a_facts_line():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.nextjs import _band
+    from Cliene.agents.planner import Section
+    from Cliene.developer.nextjs import _band
     copy = build_copy(_saas_state())
     sec = Section(id="closing-cta", name="Closing", content="", structure="full-bleed-band")
     jsx = _band(sec, copy)

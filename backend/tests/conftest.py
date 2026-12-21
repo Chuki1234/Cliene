@@ -19,7 +19,7 @@ os.environ["SUPABASE_SERVICE_ROLE_KEY"] = ""
 
 @pytest.fixture(autouse=True)
 def isolated_attachment_repository(monkeypatch):
-    from chromaswarm import attachment_repository as module
+    from Cliene import attachment_repository as module
     repo = module.MemoryAttachments()
     monkeypatch.setattr(module, "_repository", repo)
     return repo

@@ -1,12 +1,12 @@
-"""Model benchmark (chromaswarm.bench): parsing answers, the code rules, cost, the report and the measuring."""
+"""Model benchmark (Cliene.bench): parsing answers, the code rules, cost, the report and the measuring."""
 
 import asyncio
 
 import pytest
 
-from chromaswarm.bench import codegen, report
-from chromaswarm.bench.__main__ import FakeChat
-from chromaswarm.bench.refs import Ref, SectionBrief
+from Cliene.bench import codegen, report
+from Cliene.bench.__main__ import FakeChat
+from Cliene.bench.refs import Ref, SectionBrief
 
 PAGE = 'import "./bench.css";\nexport default function Page() { return <main data-swarm-section="hero" />; }\n'
 
@@ -96,7 +96,7 @@ def test_a_page_measured_against_itself_scores_full_likeness(tmp_path):
     """Real Chromium: the reference read by refs.capture and the same page measured by harness.measure."""
     from playwright.async_api import async_playwright
 
-    from chromaswarm.bench import harness, refs
+    from Cliene.bench import harness, refs
 
     html = tmp_path / "page.html"
     html.write_text("<html><head><style>section{box-sizing:border-box}</style></head><body style='margin:0;font:16px sans-serif'>"

@@ -58,7 +58,7 @@ networkidle có giới hạn → `SETTLE_JS` → `READER_JS`. Dữ liệu lưu t
 | Sau settle/cuộn dò | loading | null |
 
 Navigation log ghi nhận nhiều lần điều hướng cùng URL. Reader tiếp tục chạy tại
-`backend/chromaswarm/clone/reader.py:337`; `reader.js:33` lấy `document.body`, rồi dòng 35 truy cập
+`backend/Cliene/clone/reader.py:337`; `reader.js:33` lấy `document.body`, rồi dòng 35 truy cập
 `root.children` mà chưa kiểm tra trạng thái document mới. Lỗi thực tế:
 
 ```text

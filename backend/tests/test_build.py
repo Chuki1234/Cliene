@@ -5,15 +5,15 @@ import os
 
 import pytest
 
-from chromaswarm.build.runtime import IntegrationReport, SectionCheck
-from chromaswarm.design.dept import TokenChange, TokenFile, fix_contrast, fix_spacing, repair
-from chromaswarm.developer.nextjs import WorkspaceFile
-from chromaswarm.developer.workspace import TOKENS_PATH, Workspace
-from chromaswarm.engines.color import apca_lc, parse_css_color, wcag_contrast
-from chromaswarm.playwright_engine.swarm import Agent, ColorReading, Finding, Rect, SectionReport
-from chromaswarm.qa.master import QaFailure, QaReport, QaTest
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import GateError, Step
+from Cliene.build.runtime import IntegrationReport, SectionCheck
+from Cliene.design.dept import TokenChange, TokenFile, fix_contrast, fix_spacing, repair
+from Cliene.developer.nextjs import WorkspaceFile
+from Cliene.developer.workspace import TOKENS_PATH, Workspace
+from Cliene.engines.color import apca_lc, parse_css_color, wcag_contrast
+from Cliene.playwright_engine.swarm import Agent, ColorReading, Finding, Rect, SectionReport
+from Cliene.qa.master import QaFailure, QaReport, QaTest
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import GateError, Step
 
 HAPPY = [
     "Mình muốn làm web bán đồ nội thất tối giản", "landing",
@@ -53,8 +53,8 @@ class FakeBuild:
         self.log.append(f"write:{written[-1].id}")
 
     async def motion(self, session, section, spec, page=""):
-        from chromaswarm.mcp_motion.client import MotionEffect
-        from chromaswarm.mcp_motion.server import pick_effect
+        from Cliene.mcp_motion.client import MotionEffect
+        from Cliene.mcp_motion.server import pick_effect
         effect = pick_effect(section.effect or "")
         self.log.append(f"motion:{section.id}")
         return [MotionEffect(effect=effect, section_id=section.id, kind="2d-css", css="x")] if effect else []
@@ -149,7 +149,7 @@ def test_unpatchable_failures_escalate_without_rebuilding(tmp_path):
 
 
 def test_heal_loop_is_capped_at_three(tmp_path):
-    from chromaswarm.state_machine.pipeline_state import MAX_HEAL_ITERATIONS
+    from Cliene.state_machine.pipeline_state import MAX_HEAL_ITERATIONS
 
     loops = [qa(QaFailure(test=1, rule="no-hover", selector=f"#x{i}", detail="h", heal=f"#x{i}:hover {{ opacity: .9; }}"))
              for i in range(10)]
@@ -165,6 +165,31 @@ def test_build_failure_stops_with_a_visible_error(tmp_path):
     snap = asyncio.run(drive(runner, "b2", HAPPY + [{"approve": True}]))
     assert snap["finished"] and snap["pipeline"].step is Step.B9_DEVELOP
     assert "npm exploded" in snap["pipeline"].build_error and snap["notice"].startswith("Dừng dựng trang")
+
+
+@pytest.mark.parametrize('mode',['clone','creative'])
+def test_failed_finished_build_can_restart_from_sqlite_without_skipping_gates(tmp_path,mode):
+    from tests.test_clone import fake_reader
+    class Broken(FakeBuild):
+        async def integrate(self,session,planned):
+            return IntegrationReport(console_errors=['seeded integration failure'])
+    async def run():
+        path=tmp_path/'checkpoints.sqlite'
+        deps=Deps(artifacts_root=tmp_path,clone_reader=fake_reader(),build=Broken())
+        runner=PipelineRunner(deps,db_path=path)
+        answers=['clone',{'url':'https://fixture.test/'}]if mode=='clone'else HAPPY
+        failed=await drive(runner,'restart',answers+[{'approve':True}])
+        assert failed['finished']and failed['pipeline'].step is Step.B10_INTEGRATE
+        assert failed['pipeline'].plan_approved
+        await runner.close()
+        build=FakeBuild()
+        second=PipelineRunner(deps.model_copy(update={'build':build}),db_path=path)
+        try:return await second.continue_run('restart'),build.log
+        finally:await second.close()
+    result,log=asyncio.run(run())
+    assert result['pipeline'].step is Step.B12_HANDOVER and result['pipeline'].qa_passed
+    assert result['pipeline'].plan_approved and result['pipeline'].build_error is None
+    assert log.index('tokens')<log.index('integrate')<log.index('qa')<log.index('handover')
 
 
 def test_without_runtime_pipeline_stops_after_approval(tmp_path):
@@ -198,7 +223,7 @@ def _reading(fg, bg="#ffffff", size=16, weight=400):
 def test_contrast_fix_edits_the_token_until_it_passes():
     tokens = TokenFile(":root {\n  --text-primary: oklch(20% 0.01 60);\n  --text-muted: oklch(80% 0.01 60);\n}\n")
     muted = parse_css_color("oklch(80% 0.01 60)")[0]
-    from chromaswarm.engines.color import to_hex
+    from Cliene.engines.color import to_hex
     change = fix_contrast(tokens, _reading(to_hex(muted)))
     assert change and change.token == "--text-muted"
     new = parse_css_color(tokens.values()["--text-muted"])[0]
@@ -227,7 +252,7 @@ def test_repair_leaves_untokenable_findings_for_the_developer():
 @pytest.mark.skipif(os.environ.get("CHROMASWARM_E2E") != "1", reason="real Next.js build; set CHROMASWARM_E2E=1")
 def test_end_to_end_real_next_app(tmp_path):
     """B1 -> B11 with the real runtime: npm, next dev, headless Chromium, swarm overlay."""
-    from chromaswarm.build.runtime import LocalBuildRuntime
+    from Cliene.build.runtime import LocalBuildRuntime
 
     build = LocalBuildRuntime(tmp_path / "ws", headed=False)
     runner = PipelineRunner(Deps(artifacts_root=tmp_path, build=build))
@@ -334,14 +359,14 @@ def test_every_generated_button_has_a_handler():
     """B11 escalates dead buttons; the Developer templates must never produce one."""
     import re
 
-    from chromaswarm.agents.planner import BLUEPRINTS, GENERIC
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import Domain, PipelineState
+    from Cliene.agents.planner import BLUEPRINTS, GENERIC
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import Domain, PipelineState
 
     copy = build_copy(PipelineState(session_id="x", raw_prompt="web bán đồ", domain=Domain.ECOMMERCE))
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.nextjs import BY_STRUCTURE
+    from Cliene.agents.planner import Section
+    from Cliene.developer.nextjs import BY_STRUCTURE
 
     clone_kinds = [Section(id=k, name=k, structure=k, content="x") for k in BY_STRUCTURE]
     for slug, sections in list(BLUEPRINTS.items()) + [("generic", GENERIC), ("clone", clone_kinds)]:
@@ -352,7 +377,7 @@ def test_every_generated_button_has_a_handler():
 
 
 def test_refine_from_the_browser_bar_takes_the_feedback_written_there(tmp_path, monkeypatch):
-    import chromaswarm.main as main
+    import Cliene.main as main
     runner, fake = _built(tmp_path, "rb1")
     refine = next(o for o in fake.handover_options if o["value"]["action"] == "refine")
     assert refine["feedback"] is True and refine["submit"] and refine["placeholder"]  # the bar shows its own box
@@ -413,10 +438,10 @@ def test_clone_builds_in_designer_passes_wireframe_colour_content(tmp_path):
 
 
 def test_wireframe_css_keeps_each_colours_lightness_and_skeleton_keeps_links():
-    from chromaswarm.agents.planner import design_inputs
-    from chromaswarm.developer.nextjs import skeleton, wireframe_file
-    from chromaswarm.engines.design_spec import build_design_spec
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import design_inputs
+    from Cliene.developer.nextjs import skeleton, wireframe_file
+    from Cliene.engines.design_spec import build_design_spec
+    from Cliene.state_machine.pipeline_state import PipelineState
     s = PipelineState(session_id="s", raw_prompt="x")
     s.pillars.theme, s.pillars.layout, s.pillars.color, s.pillars.margins = "warm-organic", "catalog", "light #2238c7", "balanced"
     spec = build_design_spec(design_inputs(s, "X"))
@@ -428,3 +453,30 @@ def test_wireframe_css_keeps_each_colours_lightness_and_skeleton_keeps_links():
     out = skeleton({"nav_links": [["Work", "#"], ["Home", "/home"]], "headline": "Complex software, clean", "price": ""})
     assert out["nav_links"][0][1] == "#" and out["nav_links"][1][1] == "/home" and "Work" not in str(out)
     assert out["headline"].count(" ") == 2 and set(out["headline"].replace(" ", "")) == {"▬"} and out["price"] == ""
+
+
+@pytest.mark.parametrize('permanent_error',[False,True])
+def test_b10_dynamic_assets_rebuild_but_do_not_bypass_errors_or_budget(tmp_path,permanent_error):
+    from tests.test_clone import fake_reader
+    base=fake_reader()
+    async def read(url,owned):
+        a=await base(url,owned);a.source_snapshot={'url':url,'assets':0,'bytes':0};return a
+    class VariantBuild(FakeBuild):
+        def __init__(self):super().__init__();self.attempts=0;self.recoveries=0
+        async def integrate(self,session,planned):
+            self.attempts+=1;self.log.append('integrate')
+            return IntegrationReport(console_errors=['model failed'if permanent_error else 'missing variant'])if permanent_error or self.attempts==1 else IntegrationReport()
+        async def recover_missing_assets(self,session):
+            self.recoveries+=1;self.log.append('recover')
+            return {'added':1,'assets':self.recoveries,'bytes':10*self.recoveries}
+    build=VariantBuild();runner=PipelineRunner(Deps(artifacts_root=tmp_path,clone_reader=read,build=build))
+    result=asyncio.run(drive(runner,'variants',['clone',{'url':'https://fixture.test/'},{'approve':True}]))
+    p=result['pipeline']
+    if permanent_error:
+        assert p.step is Step.B10_INTEGRATE and 'model failed'in p.build_error
+        assert build.recoveries==2 and build.attempts==3 and 'qa'not in build.log
+    else:
+        assert p.step is Step.B12_HANDOVER and p.qa_passed and p.integrated
+        assert build.attempts==2 and build.recoveries==1
+        assert build.log.index('recover')<build.log.index('qa')<build.log.index('handover')
+        assert build.log.count('tokens')==2

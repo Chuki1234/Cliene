@@ -8,8 +8,8 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.async_api import async_playwright
 
-from chromaswarm.clone.reader import READER_JS, analyse
-from chromaswarm.clone.reference_page import ReferencePage, ReferenceReadError, ExperienceMismatch, open_reference
+from Cliene.clone.reader import READER_JS, analyse
+from Cliene.clone.reference_page import ReferencePage, ReferenceReadError, ExperienceMismatch, open_reference
 
 
 @pytest.fixture
@@ -100,7 +100,7 @@ def test_reader_restarts_all_measurements_after_streamed_document_replacement(si
 
 
 def test_style_dna_scrape_also_recovers_document_replacement(site):
-    from chromaswarm.playwright_engine.style_dna_scraper import scrape_url
+    from Cliene.playwright_engine.style_dna_scraper import scrape_url
     result = asyncio.run(scrape_url(site+'/replace'))
     assert result is not None
 
@@ -222,7 +222,7 @@ def test_document_open_with_same_time_origin_also_discards_old_measurements(site
 
 
 def test_graph_read_consistency_error_keeps_url_and_does_not_blame_the_link(tmp_path):
-    from chromaswarm.state_machine.graph import Deps, PipelineRunner
+    from Cliene.state_machine.graph import Deps, PipelineRunner
     from tests.test_clone import drive
     async def fail(url, owned):
         raise ReferenceReadError('Trang liên tục tải lại khi đọc')
@@ -233,11 +233,11 @@ def test_graph_read_consistency_error_keeps_url_and_does_not_blame_the_link(tmp_
 
 
 def test_experience_error_in_motion_prevents_a_success_verdict(tmp_path):
-    from chromaswarm.state_machine.graph import Deps, PipelineRunner
+    from Cliene.state_machine.graph import Deps, PipelineRunner
     from tests.test_clone import drive, fake_reader
     from tests.test_clone_verdict import _clone
-    from chromaswarm.clone.verdict import judge
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.clone.verdict import judge
+    from Cliene.state_machine.pipeline_state import PipelineState
     async def fail(url, boxes):
         raise ExperienceMismatch('Không giữ được Full experience')
     runner = PipelineRunner(Deps(artifacts_root=tmp_path, clone_reader=fake_reader(), motion_check=fail))
@@ -252,7 +252,7 @@ def test_experience_error_in_motion_prevents_a_success_verdict(tmp_path):
 
 
 def test_optional_canvas_stills_do_not_wait_for_hidden_or_moving_elements(site, tmp_path):
-    from chromaswarm.clone.source import capture_source
+    from Cliene.clone.source import capture_source
     import cv2
     async def run():
         async with async_playwright() as p:
@@ -271,7 +271,7 @@ def test_optional_canvas_stills_do_not_wait_for_hidden_or_moving_elements(site, 
 
 
 def test_parallel_asset_downloads_still_obey_total_byte_budget(site, tmp_path, monkeypatch):
-    from chromaswarm.clone import source
+    from Cliene.clone import source
     monkeypatch.setattr(source, 'MAX_TOTAL', 70)
     monkeypatch.setattr(source, 'MAX_FILE', 50)
     async def run():
@@ -289,7 +289,7 @@ def test_parallel_asset_downloads_still_obey_total_byte_budget(site, tmp_path, m
 
 
 def test_canvas_removed_mid_capture_cannot_shift_another_canvas_into_its_slot(site, tmp_path):
-    from chromaswarm.clone.source import capture_source
+    from Cliene.clone.source import capture_source
     import cv2
     async def run():
         async with async_playwright() as p:

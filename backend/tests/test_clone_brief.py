@@ -1,11 +1,11 @@
 """CLONE_BRIEF.md and the reading it depends on: destinations, vertical marquees, intro animations, hover lift,
 FAQ vs feature rows — offline (no browser)."""
 
-from chromaswarm.clone.brief_doc import build_brief
-from chromaswarm.clone.motion import classify_destination, hover_params
-from chromaswarm.clone.motion_check import add_intro, build_report
-from chromaswarm.clone.reader import sections_from_blocks
-from chromaswarm.state_machine.pipeline_state import CloneSource
+from Cliene.clone.brief_doc import build_brief
+from Cliene.clone.motion import classify_destination, hover_params
+from Cliene.clone.motion_check import add_intro, build_report
+from Cliene.clone.reader import sections_from_blocks
+from Cliene.state_machine.pipeline_state import CloneSource
 
 
 def test_destinations_are_classified_by_path_never_by_words():
@@ -126,7 +126,7 @@ def _spec_clone(**kw):
 
 
 def test_spec_decides_hrefs_layers_and_effects_the_build_uses():
-    from chromaswarm.clone.spec import build_spec
+    from Cliene.clone.spec import build_spec
     spec = build_spec(_spec_clone())
     hero = spec.controls("hero")
     assert {c["href"] for c in hero} == {"https://example.com/auth", "#faq"}  # the source's own page; in-page stays in-page
@@ -145,9 +145,9 @@ def test_spec_decides_hrefs_layers_and_effects_the_build_uses():
 
 
 def test_user_overrides_skip_a_section_and_the_plan_drops_it():
-    from chromaswarm.agents.planner import page_sections
-    from chromaswarm.clone.spec import apply_overrides, build_spec
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import page_sections
+    from Cliene.clone.spec import apply_overrides, build_spec
+    from Cliene.state_machine.pipeline_state import PipelineState
     clone = _spec_clone()
     spec = build_spec(clone)
     changed = apply_overrides(spec, {"section:blog": "skip", "section:nope": "skip", "section:hero": "bogus"})
@@ -158,11 +158,11 @@ def test_user_overrides_skip_a_section_and_the_plan_drops_it():
 
 
 def test_the_build_follows_the_spec_links_and_painted_layers():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.clone.spec import build_spec
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.clone.spec import build_spec
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import PipelineState
     clone = _spec_clone()
     spec = build_spec(clone)
     layout = [{"kind": "heading", "x": 96, "y": 300, "w": 700, "h": 120, "fs": 60, "fw": 700, "chars": 34, "level": 1},
@@ -182,8 +182,8 @@ def test_the_build_follows_the_spec_links_and_painted_layers():
 
 
 def test_giant_faint_type_is_decoration_and_is_not_rebuilt():
-    from chromaswarm.clone.components import comps
-    from chromaswarm.developer.measured import drop_faint_type
+    from Cliene.clone.components import comps
+    from Cliene.developer.measured import drop_faint_type
     pieces = comps([{"kind": "heading", "x": 140, "y": 500, "w": 1160, "h": 300, "fs": 317, "color": "#ffffff0a", "chars": 6},
                     {"kind": "heading", "x": 140, "y": 40, "w": 400, "h": 60, "fs": 48, "color": "#ffffff", "chars": 20}])
     assert [c.fs for c in drop_faint_type(pieces)] == [48]

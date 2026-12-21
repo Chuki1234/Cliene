@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import type { CloneVerdict, CompareResult, CompareSection, PipelineState } from "@/components/pipeline-console";
 
 type Props = { state: PipelineState; notice: string | null; running: boolean };
@@ -67,13 +68,13 @@ export function BuildPanel({ state, notice, running }: Props) {
           <div className="flex items-baseline justify-between text-sm">
             <span className="font-medium">Trang đang dựng</span>
             <a href={state.preview_url} target="_blank" rel="noreferrer" data-swarm-id="open-preview" data-swarm-role="link"
-              className="font-mono text-xs text-accent underline-offset-4 hover:underline">
+              className="inline-flex min-h-11 items-center font-mono text-xs text-accent underline-offset-4 hover:underline">
               {state.preview_url} ↗
             </a>
           </div>
           <iframe title="Bản xem trước trang đang dựng" src={state.preview_url}
             className="aspect-[16/10] w-full rounded-xl border border-line bg-surface" />
-          <p className="text-xs text-fg-3">Đàn con trỏ của phòng Design hiển thị trên tab mới mà Chroma mở trong Chrome của bạn.</p>
+          <p className="text-xs text-fg-3">Đàn con trỏ của phòng Design hiển thị trên tab mới mà Cliene mở trong Chrome của bạn.</p>
         </div>
       )}
 
@@ -205,10 +206,9 @@ function VerdictPanel({ verdict }: { verdict: CloneVerdict }) {
               <span className={`font-mono text-xs ${s.passed === s.total ? "text-accent" : "text-fg-2"}`}>{s.passed}/{s.total}</span>
             </span>
             {s.failed.length > 0 && (
-              <details className="text-xs text-fg-2">
-                <summary className="cursor-pointer">{s.failed.length} mục lệch</summary>
-                <ul className="mt-1 flex flex-col gap-0.5">{s.failed.map((f, k) => <li key={k}>— {f}</li>)}</ul>
-              </details>
+              <Disclosure className="text-xs text-fg-2" summaryClassName="min-h-9" summary={`${s.failed.length} mục lệch`}>
+                <ul className="mt-1 flex flex-col gap-0.5 pl-6">{s.failed.map((f, k) => <li key={k}>— {f}</li>)}</ul>
+              </Disclosure>
             )}
           </li>
         ))}

@@ -5,7 +5,7 @@
    never set, so a dark operating system no longer greys out fields, selects and outline buttons. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ChromaSwarm Studio tokens — light, warm and quiet (one brand colour, one neutral scale, OKLCH).
+/* Cliene Studio tokens — light, warm and quiet (one brand colour, one neutral scale, OKLCH).
    Neutrals carry a hint of warm hue 85 so the page reads as paper, not as a cold app. */
 :root {
   color-scheme: light;
@@ -26,7 +26,7 @@
   --shadow-card: 0 1px 2px oklch(22% 0.02 var(--h) / 0.05), 0 8px 24px -12px oklch(22% 0.02 var(--h) / 0.12);
   --shadow-float: 0 2px 4px oklch(22% 0.02 var(--h) / 0.04), 0 16px 40px -16px oklch(22% 0.02 var(--h) / 0.18);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  /* shadcn/ui uses the same warm neutrals and emerald actions as Chroma. */
+  /* shadcn/ui uses the same warm neutrals and emerald actions as Cliene. */
   --background: var(--bg-primary);
   --foreground: var(--text-primary);
   --card: var(--bg-elevated);

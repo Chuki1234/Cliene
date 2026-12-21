@@ -39,8 +39,8 @@ phải 12px. Dùng cơ chế chọn native trên desktop/mobile, lưu vai trò n
 ## Quy ước đồng bộ
 
 - Dùng component từ `@/components/ui/*` khi thêm nút, field, menu, tab hoặc progress.
-- Màu shadcn ánh xạ sang token Chroma trong `globals.css`: nền ấm, chữ trung tính,
-  hành động xanh emerald. `bg-accent` của Chroma là màu thương hiệu; variant
+- Màu shadcn ánh xạ sang token Cliene trong `globals.css`: nền ấm, chữ trung tính,
+  hành động xanh emerald. `bg-accent` của Cliene là màu thương hiệu; variant
   outline/ghost dùng `bg-accent-soft` cho nền hover.
 - Button mặc định cao tối thiểu 44px, icon 44px, action lớn 48px. Variant `choice`
   dùng cho thẻ lựa chọn nhiều dòng; không ép nội dung thành một hàng.
@@ -56,7 +56,7 @@ phải 12px. Dùng cơ chế chọn native trên desktop/mobile, lưu vai trò n
   nhiều dòng chữ dùng `items-stretch`, không dùng `items-start`.
 
 Chuyển dần phần còn lại khi sửa tương ứng: bộ chuyển Creative/Clone dạng segmented,
-drawer lịch sử/tiến trình, các khối hội thoại và preview riêng của Chroma.
+drawer lịch sử/tiến trình, các khối hội thoại và preview riêng của Cliene.
 File input ẩn để mở bộ chọn file vẫn dùng native `<input type="file">`.
 Scope hiện tại là giao diện Studio; template website do model tạo có design system riêng.
 
@@ -66,7 +66,7 @@ Quy ước lâu dài được lưu ở `studio/AGENTS.md`: phối hợp skill Fr
 và shadcn khi tạo/thiết kế lại component, áp dụng đồng đều cho Creative và Clone.
 Lượt này dùng `frontend-ui-engineering` cho UI sản phẩm và `awesome-design-md`
 cho phương pháp tham chiếu. Hai screenshot ChatGPT do người dùng gửi là nguồn
-chính cho cấu trúc chatbox; giữ màu sáng, xanh emerald và font của Chroma.
+chính cho cấu trúc chatbox; giữ màu sáng, xanh emerald và font của Cliene.
 
 - `ChatComposer`: khung chung, dạng **một hàng** theo ảnh tham chiếu thứ hai của người
   dùng: dấu cộng, (pill tìm kiếm), ô nhập, nút gửi tròn. Cao 62px (nút 44px + padding
@@ -94,10 +94,10 @@ chính cho cấu trúc chatbox; giữ màu sáng, xanh emerald và font của Ch
 - Backend (`agents/web_search.py`): công cụ `openrouter:web_search` với
   `tool_choice: "required"`. Nếu để model tự quyết, model nhỏ trả lời theo trí nhớ và
   sai; plugin `web` cũ đã ngừng trả kết quả. Câu trả lời tối đa 180 từ, tóm tắt bằng lời
-  của Chroma, tối đa 5 nguồn http(s). Không bao giờ resume graph: câu hỏi đang chờ,
+  của Cliene, tối đa 5 nguồn http(s). Không bao giờ resume graph: câu hỏi đang chờ,
   cổng duyệt B7 và kế hoạch giữ nguyên. Khoảng $0.007 mỗi lần tìm cộng token, chỉ chạy
   khi người dùng bật. `CHROMASWARM_WEB_SEARCH=0` để tắt; kiểm tra thật bằng
-  `uv run python -m chromaswarm.agents.web_search "câu hỏi"`.
+  `uv run python -m Cliene.agents.web_search "câu hỏi"`.
 - Thẻ file theo hàng cuộn ngang, có thumbnail, trạng thái nháp/đã gửi và vai trò
   ảnh/logo. Nút × ở góc phải hiện khi hover/focus, luôn hiện trên cảm ứng.
 - Giữ kéo thả, paste file, gửi bằng Enter, xuống dòng bằng Shift+Enter và hỗ trợ IME.
@@ -151,3 +151,21 @@ Button, Input, Label, NativeSelect: chọn section ở trên, danh sách compone
 ở bên phải; màn hình hẹp xếp dọc. Nút component có `aria-pressed`, label gắn control, vùng chi tiết thông
 báo thay đổi; có trạng thái tải, lỗi, thử lại, không khớp bộ lọc và ảnh lỗi. Các số đo theo CSS px; nhận diện
 vision/mức tin cậy hiển thị riêng với metadata. Xem `11_MASTER_REFERENCE_INSPECTION.md` về phạm vi.
+
+## Cliene project name (2026-12-15)
+
+The Studio title, sidebar identity, composer labels and workflow messages use Cliene. Component structure, tokens, keyboard behavior and attachment persistence remain as before. Shared backend messages and generated project text use the new display name. Existing module names, environment variables, overlay APIs and browser storage keys keep their identifiers for session compatibility. Existing GitHub exports using the earlier description marker remain recognized.
+
+## Không dùng hộp thoại / menu / bộ chọn của trình duyệt (2026-12-15)
+
+Mọi dialog, menu, bộ chọn và gợi ý trong Studio là của Cliene (`src/components/ui`), cùng token và bo góc với phần còn lại:
+
+| Thay cho | Thành phần Cliene | Dùng ở |
+|---|---|---|
+| `window.confirm` | `alert-dialog.tsx` (Radix AlertDialog: giữ focus trong dialog, Esc đóng, focus trả về nút đã mở) | Đổi Creative ↔ Clone giữa phiên |
+| `<select>` | `select.tsx` (Radix Select: menu riêng, mũi tên / Enter / Esc, cao 44px) | Chọn section (sketch, Master dò), vai trò ảnh đính kèm |
+| `<details>` | `disclosure.tsx` (Radix Collapsible, mũi tên xoay) | Phân tích trang mẫu, tài liệu chuẩn bị, mục lệch, chi tiết sketch / lượt dò |
+| `title=""` | `tooltip.tsx` → `Tip` (hiện khi rê chuột và khi focus bằng bàn phím; `TooltipProvider` trong `app/layout.tsx`) | Nút +, gửi, xóa file, tắt tìm kiếm, nguồn, phiên đã lưu, tên file / ảnh dài |
+
+`eslint.config.mjs` chặn lại các thành phần của trình duyệt ngoài `components/ui`: `confirm` / `alert` / `prompt`, `<select>`, `<details>`, `<datalist>`, thuộc tính `title` trên thẻ HTML (trừ `iframe`, cần cho trình đọc màn hình) và `input type=date|time|color…`. Hộp chọn file của hệ điều hành (nút “Thêm ảnh…”) vẫn là của máy: trình duyệt không cho trang tự vẽ hộp này.
+Nút và link đứng riêng cao tối thiểu 44px (nút chuyển section, link “Mở…”).

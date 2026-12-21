@@ -6,11 +6,11 @@ import base64
 import json
 import re
 
-from chromaswarm.agents.planner import Section
-from chromaswarm.clone.motion_check import Model3D, MotionReport
-from chromaswarm.clone.scene3d import capture_scenes, pointer_fit, spline_source
-from chromaswarm.developer import scene3d
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
+from Cliene.agents.planner import Section
+from Cliene.clone.motion_check import Model3D, MotionReport
+from Cliene.clone.scene3d import capture_scenes, pointer_fit, spline_source
+from Cliene.developer import scene3d
+from Cliene.state_machine.graph import Deps, PipelineRunner
 from test_clone import PROMPT, drive, fake_reader
 
 FRONT = {"id": "hero-3d-1", "section": "hero", "x": 720, "y": 40, "w": 640, "h": 480, "behind": False, "fixed": False,
@@ -141,11 +141,11 @@ def test_a_canvas_that_could_not_be_captured_keeps_a_labelled_frame(tmp_path):
 
 
 def test_measured_section_keeps_only_the_room_of_a_canvas_its_3d_layer_draws():
-    from chromaswarm.clone.components import Comp
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.measured import SLOT, _Render
-    from chromaswarm.developer.nextjs import _js
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.clone.components import Comp
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.measured import SLOT, _Render
+    from Cliene.developer.nextjs import _js
+    from Cliene.state_machine.pipeline_state import PipelineState
     s = section(FRONT)
     copy = build_copy(PipelineState(session_id="t")).model_copy(update={"images": []})
     r = _Render(s, copy, _js)

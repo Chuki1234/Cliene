@@ -1,6 +1,6 @@
 import pytest
 
-from chromaswarm.state_machine.pipeline_state import (
+from Cliene.state_machine.pipeline_state import (
     CODEGEN_TOOLS,
     MAX_HEAL_ITERATIONS,
     Domain,

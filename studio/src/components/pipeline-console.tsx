@@ -13,6 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Tip } from "@/components/ui/tooltip";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { loadThread, savedThread, saveThread, STATUS, useCloneSessions, type Saved, saveDraft as saveCloneDraft } from "@/components/clone-history";
 import { CloneSource, QuestionCard, type Answer, type Question } from "@/components/question-card";
 
@@ -155,7 +158,7 @@ type Status = "connecting" | "open" | "closed";
 /** The conversation as the user reads it, oldest first. Questions stay in place once answered. */
 type Item =
   | { kind: "user"; text: string; web?: boolean }
-  // live = a progress notice while Chroma works (no question waiting): shown inside that step's activity block.
+  // live = a progress notice while Cliene works (no question waiting): shown inside that step's activity block.
   // sources = the pages a web search answer came from.
   | { kind: "assistant"; text: string; tone?: "error"; step?: string; live?: boolean; at?: number; sources?: Source[]; photos?: FoundPhoto[] }
   | { kind: "question"; sig: string; q: Question; note: string | null }
@@ -243,7 +246,7 @@ export function PipelineConsole() {
   const endRef = useRef<HTMLDivElement>(null);
   const assetsInUse = busy || !!snap?.running || ["B8", "B9", "B10", "B11"].includes(snap?.state.step ?? "");
   const assetTools = useAttachments(activeSession, assetsInUse || !!snap?.state.handover_closed,
-    assetsInUse ? "Có thể xóa file đã gửi khi Chroma xử lý xong bước hiện tại." : null);
+    assetsInUse ? "Có thể xóa file đã gửi khi Cliene xử lý xong bước hiện tại." : null);
 
   const draft = assetTools.text;
   const setDraft = assetTools.setText;
@@ -344,7 +347,7 @@ export function PipelineConsole() {
           : { kind: "assistant", text: msg.text, sources: Array.isArray(msg.sources) ? msg.sources : undefined,
               photos: Array.isArray(msg.photos) && msg.photos.length ? msg.photos : undefined }]);
         setSearching(msg.role === "user" && web);
-        // user echo: the reply is on its way. Chroma's reply: done — an answer to a question ("Bento là gì?")
+        // user echo: the reply is on its way. Cliene's reply: done — an answer to a question ("Bento là gì?")
         // comes with no new state, so waiting for one would leave the composer locked.
         setBusy(msg.role === "user");
       } else if (msg.type === "submission_ack") {
@@ -408,7 +411,7 @@ export function PipelineConsole() {
 
   const question = snap?.question ?? null;
   const step = snap?.state.step ?? "B1";
-  // A Clone session past B1 (its link sent, Chroma reading or building) is never the empty screen, even before
+  // A Clone session past B1 (its link sent, Cliene reading or building) is never the empty screen, even before
   // its conversation is back after a refresh.
   const clonePastLink = snap?.state.mode === "clone" && snap.state.step !== "B1";
   const empty = items.length === 0 && (!question || question.kind === "mode") && !clonePastLink;
@@ -476,12 +479,18 @@ export function PipelineConsole() {
     } catch {}
   };
 
-  const changeMode = () => {
-    const other = cloneMode ? "creative" : "clone";
-    const label = other === "clone" ? "Clone (dựng lại từ một trang có sẵn)" : "Creative (dựng từ ý tưởng)";
-    if (stepIdx > 0 && !window.confirm(`Chuyển sang ${label}? Phiên hiện tại sẽ dừng lại và bắt đầu phiên mới.`)) return;
-    chooseMode(other);
+  // Switching mode ends the running session: asked in Cliene's own dialog (never the browser's confirm box).
+  const [confirmMode, setConfirmMode] = useState(false);
+  const otherMode = cloneMode ? "creative" : "clone";
+  const otherLabel = otherMode === "clone" ? "Clone (dựng lại từ một trang có sẵn)" : "Creative (dựng từ ý tưởng)";
+  const switchMode = () => {
+    setConfirmMode(false);
+    chooseMode(otherMode);
     restart();
+  };
+  const changeMode = () => {
+    if (stepIdx > 0) setConfirmMode(true);
+    else switchMode();
   };
 
   // Clone history (Supabase): open a saved session in place of the current one.
@@ -502,7 +511,7 @@ export function PipelineConsole() {
   const building = !!snap && !question && (snap.running || snap.finished) && stepIdx >= steps.findIndex((s) => s.id === "B8");
   const lastQuestionIdx = items.map((i) => i.kind).lastIndexOf("question");
 
-  // Chroma's progress notices, grouped per step into activity blocks (like a chatbot's "thinking" trace).
+  // Cliene's progress notices, grouped per step into activity blocks (like a chatbot's "thinking" trace).
   type Block = { kind: "item"; it: Item; i: number } | { kind: "activity"; step: string; notes: { text: string; at?: number }[]; i: number };
   const blocks: Block[] = [];
   items.forEach((it, i) => {
@@ -531,6 +540,20 @@ export function PipelineConsole() {
 
   return (
     <div className="flex h-dvh w-full overflow-hidden">
+      <AlertDialog open={confirmMode} onOpenChange={setConfirmMode}>
+        <AlertDialogContent data-swarm-section="confirm-mode" onCloseAutoFocus={(e) => {
+          // opened from code, not a Radix trigger: hand focus back to the button that asked
+          const back = document.querySelector<HTMLElement>('[data-swarm-id="change-mode"]');
+          if (back) { e.preventDefault(); back.focus(); }
+        }}>
+          <AlertDialogTitle>Chuyển sang {otherLabel}?</AlertDialogTitle>
+          <AlertDialogDescription>Phiên hiện tại sẽ dừng lại và Cliene bắt đầu một phiên mới. Phiên Clone đã lưu vẫn mở lại được từ lịch sử.</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-swarm-id="confirm-mode-cancel" data-swarm-role="button">Ở lại phiên này</AlertDialogCancel>
+            <AlertDialogAction onClick={switchMode} data-swarm-id="confirm-mode-ok" data-swarm-role="button">Bắt đầu phiên mới</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <HistorySidebar open={panelOpen} onClose={() => setPanelOpen(false)} status={status} onRestart={restart} onOpen={openSession}
         current={current} sessions={sessions} />
 
@@ -541,7 +564,7 @@ export function PipelineConsole() {
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
           </Button>
           {empty ? (
-            <span className="font-semibold">ChromaSwarm</span>
+            <span className="font-semibold">Cliene</span>
           ) : (
             <Button variant="ghost" type="button" onClick={changeMode} data-swarm-id="change-mode" data-swarm-role="button"
               className="flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm text-fg-2 transition-colors duration-200 hover:bg-surface hover:text-fg">
@@ -572,7 +595,7 @@ export function PipelineConsole() {
             <div className="stack-cell">
               <div data-hidden={mode !== "creative"} aria-hidden={mode !== "creative"} className="flex flex-col gap-4">
                 <ChatComposer value={draft} onChange={setDraft} onSubmit={() => submit(draft)} disabled={status !== "open" || mode !== "creative"}
-                  attachments={assetTools} busy={busy || assetTools.busy} placeholder="Hỏi Chroma hoặc mô tả ý tưởng của bạn…" search={searchMode} />
+                  attachments={assetTools} busy={busy || assetTools.busy} placeholder="Hỏi Cliene hoặc mô tả ý tưởng của bạn…" search={searchMode} />
                 <p className="px-2 text-xs text-fg-3">Gợi ý — bấm để thử ngay:</p>
                 <ul className="grid gap-3 sm:grid-cols-2" aria-label="Gợi ý">
                   {EXAMPLES.map((e) => (
@@ -600,7 +623,7 @@ export function PipelineConsole() {
         ) : (
           <>
             <div className="flex-1 overflow-y-auto" data-swarm-section="conversation">
-              <ol className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8" aria-label="Hội thoại với Chroma">
+              <ol className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8" aria-label="Hội thoại với Cliene">
                 {blocks.map((b) => {
                   if (b.kind === "activity") {
                     const sl = stepLabel(b.step);
@@ -608,7 +631,7 @@ export function PipelineConsole() {
                     const next = blocks.find((x) => x.kind === "activity" && x.i > b.i) as { notes: { at?: number }[] } | undefined;
                     return (
                       <ActivityBlock key={`a${b.i}`} active={b.i === activeActivity} notes={b.notes} until={next?.notes[0]?.at}
-                        title={sl ? sl.label : "Hoạt động của Chroma"} stepNo={sl?.n ?? null} />
+                        title={sl ? sl.label : "Hoạt động của Cliene"} stepNo={sl?.n ?? null} />
                     );
                   }
                   const { it, i } = b;
@@ -630,12 +653,10 @@ export function PipelineConsole() {
                     <Assistant key={i}><MotionCard report={it.report} /></Assistant>
                   ) : it.kind === "analysis" ? (
                     <Assistant key={i}>
-                      <details className="rounded-xl border border-line p-4" data-swarm-section="analysis">
-                        <summary className="cursor-pointer text-sm font-medium" data-swarm-id="toggle-analysis" data-swarm-role="button">
-                          Phân tích trang mẫu: tổng quan, rồi từng phần từ trên xuống
-                        </summary>
+                      <Disclosure className="rounded-xl border border-line p-4" data-swarm-section="analysis" toggleId="toggle-analysis"
+                        summaryClassName="min-h-11 text-sm font-medium" summary="Phân tích trang mẫu: tổng quan, rồi từng phần từ trên xuống">
                         <pre className="mt-3 max-h-[480px] overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-fg-2">{it.text}</pre>
-                      </details>
+                      </Disclosure>
                     </Assistant>
                   ) : it.kind === "page" ? (
                     <Assistant key={i}><PageLink text={it.text} url={it.url} /></Assistant>
@@ -645,12 +666,10 @@ export function PipelineConsole() {
                     <Assistant key={i}><ReferenceInspection summary={it.report} session={snap?.state.session_id ?? ""} /></Assistant>
                   ) : it.kind === "brief" ? (
                     <Assistant key={i}>
-                      <details className="rounded-xl border border-line p-4" data-swarm-section="clone-brief">
-                        <summary className="cursor-pointer text-sm font-medium" data-swarm-id="toggle-brief" data-swarm-role="button">
-                          Tài liệu chuẩn bị cho đội thi công: concept, section, khoảng cách, hình, nút, hiệu ứng, clone được gì
-                        </summary>
+                      <Disclosure className="rounded-xl border border-line p-4" data-swarm-section="clone-brief" toggleId="toggle-brief"
+                        summaryClassName="min-h-11 text-sm font-medium" summary="Tài liệu chuẩn bị cho đội thi công: concept, section, khoảng cách, hình, nút, hiệu ứng, clone được gì">
                         <pre className="mt-3 max-h-[560px] overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-fg-2">{it.text}</pre>
-                      </details>
+                      </Disclosure>
                       {question?.kind === "approval" && snap?.state.clone?.spec && (
                         <SpecSections spec={snap.state.clone.spec} busy={busy || status !== "open"}
                           onChange={(id, name, build) => answer({ label: `${build ? "Dựng" : "Không dựng"}: ${name}`, value: { spec: { [id]: build ? "copy" : "skip" } } })} />
@@ -676,7 +695,7 @@ export function PipelineConsole() {
                   </Assistant>
                 )}
                 {(busy || (working && !building)) && activeActivity < 0 && (
-                  // Waiting for Chroma: a live line naming what it is on (a chatbot's "thinking…"), not bare dots.
+                  // Waiting for Cliene: a live line naming what it is on (a chatbot's "thinking…"), not bare dots.
                   <ActivityBlock key={`wait-${searching ? "web" : step}`} active notes={[]} stepNo={null}
                     title={searching ? "Tìm kiếm trên mạng" : steps[stepIdx]?.label ?? "Suy nghĩ"} />
                 )}
@@ -700,8 +719,8 @@ export function PipelineConsole() {
                 <ChatComposer value={draft} onChange={setDraft} onSubmit={() => submit(draft)} disabled={!chatOpen} busy={busy || assetTools.busy} attachments={assetTools}
                   search={cloneMode ? undefined : searchMode}
                   placeholder={cloneRefine ? "Ghi góp ý để tinh chỉnh trang này (vd: tông tối hơn, khoảng cách gọn hơn)…"
-                    : cloneMode ? "Clone mode: điền form trong hội thoại ở trên" : "Trả lời Chroma, hỏi lại (vd: “Bento là gì?”) hoặc đổi ý…"} />
-                <p className="mt-2 text-center text-xs text-fg-3">Chroma chỉ dựng sau khi bạn duyệt kế hoạch ở bước B7.</p>
+                    : cloneMode ? "Clone mode: điền form trong hội thoại ở trên" : "Trả lời Cliene, hỏi lại (vd: “Bento là gì?”) hoặc đổi ý…"} />
+                <p className="mt-2 text-center text-xs text-fg-3">Cliene chỉ dựng sau khi bạn duyệt kế hoạch ở bước B7.</p>
               </div>
             </div>
           </>
@@ -729,7 +748,7 @@ const fmtDur = (ms: number) => {
   return sec < 60 ? `${sec} giây` : `${Math.floor(sec / 60)} phút${sec % 60 ? ` ${sec % 60} giây` : ""}`;
 };
 
-/** One step of Chroma's work, as a chatbot shows its reasoning: open with a live label while the step runs,
+/** One step of Cliene's work, as a chatbot shows its reasoning: open with a live label while the step runs,
  * folded to one line ("Bước 2 · … · 4 cập nhật · 38 giây") once it is done; the user can open or fold it. */
 function ActivityBlock({ title, stepNo, notes, active, until }: {
   title: string; stepNo: number | null; notes: { text: string; at?: number }[]; active: boolean; until?: number;
@@ -884,12 +903,14 @@ function Sources({ sources }: { sources: Source[] }) {
     <ul aria-label="Nguồn" className="flex flex-wrap gap-2">
       {links.map((s) => (
         <li key={s.url} className="min-w-0 max-w-full">
-          <a href={s.url} target="_blank" rel="noreferrer" title={s.title} data-swarm-role="link"
+          <Tip label={s.title}>
+          <a href={s.url} target="_blank" rel="noreferrer" data-swarm-role="link"
             className="inline-flex min-h-9 max-w-64 items-center gap-1.5 rounded-full border border-line bg-elevated px-3 text-xs text-fg-2 transition-colors duration-200 hover:border-line-strong hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
             <Globe className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden />
             <span className="truncate">{hostOf(s.url)}</span>
             <span className="sr-only">: {s.title}</span>
           </a>
+          </Tip>
         </li>
       ))}
     </ul>
@@ -929,7 +950,7 @@ function EmptyState({ mode, setMode, status, children }: {
             Hôm nay bạn muốn làm <span className="text-accent">trang web</span> gì?
           </h1>
           <p className="max-w-[56ch] text-pretty text-lg leading-relaxed text-fg-2">
-            Kể bằng lời thường. Chroma hiểu phong cách, màu và khách hàng của bạn, chỉ hỏi phần còn thiếu, rồi dựng trang thật để bạn xem ngay.
+            Kể bằng lời thường. Cliene hiểu phong cách, màu và khách hàng của bạn, chỉ hỏi phần còn thiếu, rồi dựng trang thật để bạn xem ngay.
           </p>
         </div>
 
@@ -993,7 +1014,7 @@ function HistorySidebar({ open, onClose, status, onRestart, onOpen, current, ses
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col gap-4 border-r border-line bg-bg p-3 transition-transform duration-300 md:static md:w-64 md:translate-x-0 md:bg-surface/60 ${open ? "translate-x-0" : "-translate-x-full"}`}
         aria-label="Lịch sử phiên" data-swarm-section="history">
         <div className="flex h-10 items-center justify-between gap-2 px-2">
-          <span className="flex items-center gap-2 font-semibold text-accent"><Logo size={20} /><span className="text-fg">ChromaSwarm</span></span>
+          <span className="flex items-center gap-2 font-semibold text-accent"><Logo size={20} /><span className="text-fg">Cliene</span></span>
           <Button variant="ghost" type="button" onClick={onClose} aria-label="Đóng lịch sử phiên" className="grid size-10 place-items-center rounded-lg hover:bg-surface md:hidden">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
           </Button>
@@ -1018,14 +1039,15 @@ function HistorySidebar({ open, onClose, status, onRestart, onOpen, current, ses
             <ul className="flex flex-col gap-0.5">
               {others.map((s) => (
                 <li key={s.id}>
+                  <Tip label={s.url} side="right">
                   <Button variant="ghost" type="button" onClick={() => onOpen(s.id)} data-swarm-id={`open-session-${s.id}`} data-swarm-role="button"
-                    title={s.url ?? undefined}
                     className="h-auto w-full flex-col items-stretch justify-start gap-0.5 rounded-lg px-3 py-2 text-left transition-colors duration-200 hover:bg-surface">
                     <span className="truncate text-sm">{s.title || hostOf(s.url) || s.id}</span>
                     <span className="truncate text-xs text-fg-3">
                       {STATUS[s.status] ?? s.status}{s.fidelity != null && ` · giống ${Math.round(s.fidelity)}%`} · {ago(s.updated_at)}
                     </span>
                   </Button>
+                  </Tip>
                 </li>
               ))}
             </ul>
@@ -1067,7 +1089,7 @@ function ProgressPanel({ onClose, snap, stepIdx, steps, clone, working }: {
           </Button>
         </div>
         <div className="flex flex-col gap-2">
-          <div className="flex justify-between text-xs text-fg-2"><span>{working ? "Chroma đang làm việc" : "Tiến độ dự án"}</span><span className="font-mono">{stepIdx + 1}/{STEPS.length}</span></div>
+          <div className="flex justify-between text-xs text-fg-2"><span>{working ? "Cliene đang làm việc" : "Tiến độ dự án"}</span><span className="font-mono">{stepIdx + 1}/{STEPS.length}</span></div>
           <Progress className="h-1.5 bg-surface" aria-label="Tiến độ 12 bước"
             value={((stepIdx + 1) / STEPS.length) * 100} />
         </div>

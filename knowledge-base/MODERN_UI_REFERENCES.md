@@ -69,7 +69,7 @@ Chưa làm: padding section co theo lượng nội dung (mới giảm riêng d�
 
 ## 5. Con mắt chấm điểm & kho hero (2026-11-14)
 
-Chấm bằng `uv run python -m chromaswarm.qa.critic` (model đọc ảnh, thang 1–10):
+Chấm bằng `uv run python -m Cliene.qa.critic` (model đọc ảnh, thang 1–10):
 
 | Trang | Điểm | Ghi chú |
 |---|---:|---|

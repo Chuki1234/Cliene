@@ -4,17 +4,17 @@ import json
 import re
 
 
-from chromaswarm.agents.planner import page_sections
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.copywriter import facts_for, validate
-from chromaswarm.developer.motion_js import SCENE_TSX
-from chromaswarm.developer.nextjs import render_section
-from chromaswarm.developer.order import ORDER_DIALOG_TSX, VI, OrderSpec, order_file
-from chromaswarm.developer.real_content import parse, true_facts, unbacked
-from chromaswarm.developer.site import SiteInfo, site_file
-from chromaswarm.developer.stylist import validate_css
-from chromaswarm.developer.variants import VARIANTS
-from chromaswarm.state_machine.pipeline_state import Pillars, PipelineState
+from Cliene.agents.planner import page_sections
+from Cliene.developer.content import build_copy
+from Cliene.developer.copywriter import facts_for, validate
+from Cliene.developer.motion_js import SCENE_TSX
+from Cliene.developer.nextjs import render_section
+from Cliene.developer.order import ORDER_DIALOG_TSX, VI, OrderSpec, order_file
+from Cliene.developer.real_content import parse, true_facts, unbacked
+from Cliene.developer.site import SiteInfo, site_file
+from Cliene.developer.stylist import validate_css
+from Cliene.developer.variants import VARIANTS
+from Cliene.state_machine.pipeline_state import Pillars, PipelineState
 from tests.test_layouts import state_for
 
 SPA = {"items": "Gội đầu dưỡng sinh | 250.000đ | 60 phút\nChăm sóc da | 450.000đ | 75 phút", "contact": "88 Võ Văn Tần, Quận 3, TP.HCM · 9h–21h · 0909 333 444",
@@ -121,9 +121,9 @@ def test_software_speaks_the_owners_offer_not_a_sample_trade():
 
 
 def test_the_closing_band_keeps_its_ground_and_a_repair_never_darkens_the_page():
-    from chromaswarm.agents.creative_director import fallback
-    from chromaswarm.design.dept import TokenFile, fix_contrast
-    from chromaswarm.playwright_engine.swarm import ColorReading, Rect
+    from Cliene.agents.creative_director import fallback
+    from Cliene.design.dept import TokenFile, fix_contrast
+    from Cliene.playwright_engine.swarm import ColorReading, Rect
     p = state_for(None, mode="creative")
     d = fallback(p).model_dump()
     for s in d["sections"]:

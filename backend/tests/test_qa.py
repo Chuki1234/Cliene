@@ -5,11 +5,11 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-from chromaswarm.playwright_engine.demo import DEMO_PAGE
-from chromaswarm.playwright_engine.swarm import SwarmOverlay
-from chromaswarm.qa.master import heal_css, run_master_qa
+from Cliene.playwright_engine.demo import DEMO_PAGE
+from Cliene.playwright_engine.swarm import SwarmOverlay
+from Cliene.qa.master import heal_css, run_master_qa
 
-DEFECTS = (Path(__file__).parents[1] / "chromaswarm/qa/fixtures/qa_defects.html").resolve().as_uri()
+DEFECTS = (Path(__file__).parents[1] / "Cliene/qa/fixtures/qa_defects.html").resolve().as_uri()
 
 SEEDED = {
     "no-hover", "no-state-change", "console-error", "no-focus-visible", "dead-link",  # test 1
@@ -68,3 +68,57 @@ def test_static_demo_page_dead_ctas_are_caught():
     dead = {f.selector for f in first.failures if f.rule == "no-state-change"}
     assert dead == {'[data-swarm-id="cta-book-showroom"]', '[data-swarm-id="cta-view-all"]'}
     assert not {f.rule for f in first.failures} & {"console-error", "overflow-x", "collision", "covered"}
+
+
+def test_probe_recovers_document_replacement_without_hiding_js_errors(tmp_path):
+    import pytest
+    from playwright.async_api import Error
+    from Cliene.qa.master import _probe
+    (tmp_path/'index.html').write_text("""<h1>Before</h1><script>window.__chromaQA={delayed:async()=>{
+        setTimeout(()=>location.href='target.html',20);await new Promise(r=>setTimeout(r,300));return 'old'}};</script>""")
+    (tmp_path/'target.html').write_text("<h1>After</h1><script>window.__chromaQA={delayed:()=> 'new'};</script>")
+    async def run():
+        async with async_playwright()as pw:
+            b=await pw.chromium.launch()
+            try:
+                page=await b.new_page();await page.goto((tmp_path/'index.html').as_uri())
+                assert await _probe(page,'delayed')=='new'
+                with pytest.raises(Error):await _probe(page,'notAFunction')
+            finally:await b.close()
+    asyncio.run(run())
+
+
+def test_master_navigation_restores_baseline_and_still_reports_inert_button(tmp_path):
+    from Cliene.qa.master import test_interactions as interactions
+    (tmp_path/'index.html').write_text("""<style>button{width:120px;height:50px;margin:15px}button:hover{background:red}</style>
+        <button id="travel" onclick="location.href='target.html'">Next page</button>
+        <button id="dead">Inert</button>""")
+    (tmp_path/'target.html').write_text('<h1>Target</h1>')
+    async def run():
+        async with async_playwright()as pw:
+            b=await pw.chromium.launch();restored=[]
+            try:
+                page=await b.new_page();home=(tmp_path/'index.html').as_uri();await page.goto(home)
+                overlay=await SwarmOverlay.attach(page,instant=True)
+                async def prepare(p):
+                    await p.wait_for_load_state('domcontentloaded');restored.append(p.url)
+                report=await interactions(page,overlay,[],True,prepare)
+                assert page.url==home and restored==[home]
+                assert any(f.rule=='no-state-change'and 'Inert'in f.detail for f in report.failures)
+                assert not any(f.rule=='no-state-change'and 'Next page'in f.detail for f in report.failures)
+            finally:await b.close()
+    asyncio.run(run())
+
+
+def test_probe_waits_for_body_without_returning_an_empty_audit():
+    from Cliene.qa.master import _probe
+    async def run():
+        async with async_playwright()as pw:
+            b=await pw.chromium.launch()
+            try:
+                page=await b.new_page();await page.set_content('<h1>Measured content</h1>')
+                await page.evaluate("() => {const body=document.body;body.remove();setTimeout(()=>document.documentElement.appendChild(body),200)}")
+                result=await _probe(page,'domSig')
+                assert result and await page.locator('h1').inner_text()=='Measured content'
+            finally:await b.close()
+    asyncio.run(run())

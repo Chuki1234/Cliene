@@ -4,7 +4,8 @@ import { useRef } from "react";
 import { FileText, Globe, ImagePlus, LoaderCircle, Paperclip, Plus, Video, X } from "lucide-react";
 import { ATTACHMENT_ACCEPT, type Attachment, type AttachmentTools } from "@/components/attachments";
 import { Button } from "@/components/ui/button";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tip } from "@/components/ui/tooltip";
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -36,13 +37,15 @@ export function ComposerMenu({ tools, search }: { tools: AttachmentTools; search
         disabled={locked} aria-label="Chọn file đính kèm"
         onChange={(e) => { if (e.target.files?.length) void tools.add(Array.from(e.target.files)); e.target.value = ""; }} />
       <DropdownMenu>
+        <Tip label="Thêm file và công cụ">
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" type="button" disabled={locked && !search?.available}
-            aria-label="Thêm file và công cụ" title="Thêm file và công cụ" data-swarm-id="attach-file" data-swarm-role="button"
+            aria-label="Thêm file và công cụ" data-swarm-id="attach-file" data-swarm-role="button"
             className="rounded-full text-fg-2 hover:bg-surface hover:text-fg data-[state=open]:bg-surface data-[state=open]:text-fg [&_svg]:size-6">
             {tools.busy ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Plus className="size-6" strokeWidth={1.8} aria-hidden />}
           </Button>
         </DropdownMenuTrigger>
+        </Tip>
         <DropdownMenuContent align="start" side="top" sideOffset={8} collisionPadding={16}
           className="w-64 max-w-[calc(100vw-2rem)] rounded-2xl border-line p-1.5 shadow-float">
           <DropdownMenuGroup>
@@ -75,13 +78,15 @@ export function ComposerMenu({ tools, search }: { tools: AttachmentTools; search
 export function WebSearchPill({ search, disabled }: { search?: WebSearchMode; disabled: boolean }) {
   if (!search?.on) return null;
   return (
+    <Tip label="Tắt tìm kiếm trên mạng">
     <Button variant="ghost" type="button" disabled={disabled} onClick={() => search.setOn(false)}
-      aria-label="Tắt tìm kiếm trên mạng" title="Tắt tìm kiếm trên mạng" data-swarm-id="web-search-off" data-swarm-role="button"
+      aria-label="Tắt tìm kiếm trên mạng" data-swarm-id="web-search-off" data-swarm-role="button"
       className="group min-h-11 shrink-0 gap-1.5 rounded-full px-3 text-accent hover:bg-accent-soft hover:text-accent">
       <Globe className="size-4" strokeWidth={1.8} aria-hidden />
       <span>Tìm kiếm</span>
       <X className="size-3.5 opacity-60 group-hover:opacity-100" strokeWidth={2} aria-hidden />
     </Button>
+    </Tip>
   );
 }
 
@@ -91,27 +96,35 @@ function AttachmentTile({ file, tools }: { file: Attachment; tools: AttachmentTo
   const Icon = file.kind === "video" ? Video : FileText;
   return (
     <li className="attachment-card relative flex w-72 max-w-full shrink-0 items-center gap-3 rounded-2xl border border-line bg-elevated p-3 pr-12">
+      <Tip label={reason ?? `Xóa ${file.name}`}>
+      <span className="absolute right-1 top-1 z-10" tabIndex={reason ? 0 : undefined} aria-label={reason ?? undefined}>
       <Button variant="ghost" size="icon" type="button" aria-label={`Xóa file ${file.name}`} disabled={!!reason}
-        aria-busy={tools.removing === file.id} title={reason ?? `Xóa ${file.name}`}
+        aria-busy={tools.removing === file.id}
         onClick={() => void tools.remove(file.id)}
-        className="attachment-remove absolute right-1 top-1 z-10 rounded-full bg-elevated text-fg-2 shadow-sm ring-1 ring-line hover:text-danger disabled:cursor-not-allowed [&_svg]:size-4">
+        className="attachment-remove rounded-full bg-elevated text-fg-2 shadow-sm ring-1 ring-line hover:text-danger disabled:cursor-not-allowed [&_svg]:size-4">
         {tools.removing === file.id ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <X className="size-4" strokeWidth={1.8} aria-hidden />}
       </Button>
+      </span>
+      </Tip>
       {image && tools.url(file.id) ? (
         // eslint-disable-next-line @next/next/no-img-element -- local Blob or private session attachment preview
         <img src={tools.url(file.id)} alt={`Xem trước ${file.name}`}
           className={`size-14 shrink-0 rounded-xl bg-surface ${file.kind === "logo" ? "object-contain p-1" : "object-cover"}`} />
       ) : <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon className="size-6" strokeWidth={1.6} aria-hidden /></span>}
       <div className="min-w-0 flex-1">
+        <Tip label={file.name}>
         <a href={tools.url(file.id) || undefined} download={file.draft ? file.name : undefined} target="_blank" rel="noreferrer"
-          className="block truncate text-xs font-medium hover:underline" title={file.name}>{file.name}</a>
+          className="block truncate text-xs font-medium hover:underline">{file.name}</a>
+        </Tip>
         <p className="mt-0.5 truncate text-[11px] text-fg-3">{bytes(file.size)} · {file.draft ? "bản nháp trên máy" : "đã gửi"}</p>
         {image && <div className="mt-1.5">
-          <NativeSelect size="sm" aria-label={`Vai trò của ${file.name}`} value={file.kind} disabled={tools.disabled || tools.busy}
-            onChange={(e) => void tools.role(file.id, e.target.value)} className="text-[11px]">
-            <NativeSelectOption value="image">Ảnh trên trang</NativeSelectOption>
-            <NativeSelectOption value="logo">Logo thương hiệu</NativeSelectOption>
-          </NativeSelect>
+          <Select value={file.kind} disabled={tools.disabled || tools.busy} onValueChange={(v) => void tools.role(file.id, v)}>
+            <SelectTrigger size="sm" aria-label={`Vai trò của ${file.name}`} className="w-fit text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="image">Ảnh trên trang</SelectItem>
+              <SelectItem value="logo">Logo thương hiệu</SelectItem>
+            </SelectContent>
+          </Select>
         </div>}
         {file.kind === "document" && <p className="mt-1 text-[11px] text-fg-3">{file.mime === "application/pdf" ? "PDF · chưa tự đọc nội dung" : "Tài liệu tham khảo"}</p>}
         {file.kind === "video" && <p className="mt-1 text-[11px] text-fg-3">Video trên trang</p>}

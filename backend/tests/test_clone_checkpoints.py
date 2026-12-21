@@ -5,10 +5,10 @@ import json
 
 import httpx
 
-from chromaswarm.clone.checkpoints import SupabaseCloneSaver
-from chromaswarm.clone.history import CloneHistory
-from chromaswarm.state_machine.graph import SERDE, Deps, PipelineRunner, build_graph
-from chromaswarm.state_machine.pipeline_state import Step
+from Cliene.clone.checkpoints import SupabaseCloneSaver
+from Cliene.clone.history import CloneHistory
+from Cliene.state_machine.graph import SERDE, Deps, PipelineRunner, build_graph
+from Cliene.state_machine.pipeline_state import Step
 from tests.test_clone import fake_reader
 
 

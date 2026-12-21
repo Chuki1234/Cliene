@@ -2,9 +2,9 @@
 
 import pytest
 
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.photo_bot import PhotoBot, check_keep, credit_line
-from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+from Cliene.developer.content import build_copy
+from Cliene.developer.photo_bot import PhotoBot, check_keep, credit_line
+from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
 
 
 def state(**kw) -> PipelineState:
@@ -35,7 +35,7 @@ CURATED = ["https://images.unsplash.com/c1?q=80", "https://images.unsplash.com/c
 
 @pytest.fixture(autouse=True)
 def curated(monkeypatch):
-    monkeypatch.setattr("chromaswarm.developer.photo_bot.stock_photos", lambda text, domain: CURATED)
+    monkeypatch.setattr("Cliene.developer.photo_bot.stock_photos", lambda text, domain: CURATED)
 
 
 SHOW = lambda cs: [(c, c["thumb"]) for c in cs]
@@ -49,7 +49,7 @@ def test_one_approved_photo_leads_and_curated_photos_fill():
 
 
 def test_without_curated_photos_one_approved_photo_is_enough_and_a_second_look_is_taken(monkeypatch):
-    monkeypatch.setattr("chromaswarm.developer.photo_bot.stock_photos", lambda text, domain: [])
+    monkeypatch.setattr("Cliene.developer.photo_bot.stock_photos", lambda text, domain: [])
 
     class TwoLooks(Chat):
         def __init__(self):

@@ -1,9 +1,9 @@
 import pytest
 
-from chromaswarm.engines.color import apca_lc, wcag_contrast
-from chromaswarm.engines.palette import Mode, Role, generate_palette
-from chromaswarm.engines.spacing import DENSITY_PRESETS, SCALE, grid_adherence, proximity_ok, snap
-from chromaswarm.engines.typography import Ratio, build_scale
+from Cliene.engines.color import apca_lc, wcag_contrast
+from Cliene.engines.palette import Mode, Role, generate_palette
+from Cliene.engines.spacing import DENSITY_PRESETS, SCALE, grid_adherence, proximity_ok, snap
+from Cliene.engines.typography import Ratio, build_scale
 
 SEEDS = ["#3b82f6", "#f59e0b", "#0f766e", "#b91c1c", "#111111", "#a78bfa", "#facc15"]
 
@@ -86,7 +86,7 @@ def test_type_scale_monotonic_on_mobile_and_desktop(ratio):
 
 
 def test_every_preset_font_supports_vietnamese():
-    from chromaswarm.engines.presets import THEMES, VIETNAMESE_FONTS
+    from Cliene.engines.presets import THEMES, VIETNAMESE_FONTS
 
     for preset in THEMES.values():
         for font in filter(None, (preset.heading_font, preset.body_font, preset.mono_font)):

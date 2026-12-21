@@ -2,11 +2,11 @@ import asyncio
 
 import pytest
 
-from chromaswarm.engines.design_spec import DesignInputs, build_design_spec, render_design_md, render_tokens_css
-from chromaswarm.engines.palette import Mode
-from chromaswarm.engines.presets import Layout, Theme
-from chromaswarm.engines.spacing import Density
-from chromaswarm.playwright_engine.style_dna_scraper import scrape_html
+from Cliene.engines.design_spec import DesignInputs, build_design_spec, render_design_md, render_tokens_css
+from Cliene.engines.palette import Mode
+from Cliene.engines.presets import Layout, Theme
+from Cliene.engines.spacing import Density
+from Cliene.playwright_engine.style_dna_scraper import scrape_html
 
 REFERENCE_HTML = """
 <html><body style="margin:0;background:#f7f3ec;color:#1c1a17;font-family:Georgia,serif">

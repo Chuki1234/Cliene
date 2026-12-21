@@ -2,12 +2,12 @@
 
 import asyncio
 
-from chromaswarm.agents.brief import Brief, BriefSection, mode_from_background, rule_brief, validate
-from chromaswarm.agents.planner import sections_from_brief
-from chromaswarm.developer.nextjs import BY_STRUCTURE
-from chromaswarm.engines.presets import Layout, Theme
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Step
+from Cliene.agents.brief import Brief, BriefSection, mode_from_background, rule_brief, validate
+from Cliene.agents.planner import sections_from_brief
+from Cliene.developer.nextjs import BY_STRUCTURE
+from Cliene.engines.presets import Layout, Theme
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Step
 
 PROMPT = ("Tôi muốn xây dựng một trang web thương mại điện tử bán mỹ phẩm thuần chay cao cấp mang tên thương hiệu là "
           "\"LUMIÈRE BOTANIQUE\". Đối tượng: nữ 22-38 tuổi. Thanh cam kết: 100% Thuần chay, Kiểm nghiệm da liễu. "
@@ -76,8 +76,8 @@ def test_brief_prefills_pillars_and_skips_answered_questions(tmp_path):
 
 
 def test_brief_menu_and_categories_reach_the_page_copy():
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+    from Cliene.developer.content import build_copy
+    from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
 
     st = PipelineState(session_id="m", raw_prompt=PROMPT, domain=Domain.ECOMMERCE, selected_page="landing",
                        pillars=Pillars(theme="warm-organic", layout="catalog", color="warm-paper", margins="airy",
@@ -109,7 +109,7 @@ def test_cta_must_be_the_users_own_words():
 
 
 def test_literal_facts():
-    from chromaswarm.agents.brief import _literal_facts
+    from Cliene.agents.brief import _literal_facts
     f = _literal_facts("Làm landing page bán nến thơm, màu chủ đạo xanh rêu, dùng ảnh Unsplash, muốn họ bấm Đặt mua")
     assert f == {"page": "landing", "assets_said": True, "named_accent": "#5b6b2f", "cta": "Đặt mua"}
     assert _literal_facts("web bán cà phê nâu rang xay")["named_accent"] is None  # a drink, not a brand colour
@@ -179,8 +179,8 @@ def drive_to_more(runner, sid, answers):
 
 
 def test_a_lone_section_is_not_a_page_plan(tmp_path):
-    from chromaswarm.agents.planner import page_sections
-    from chromaswarm.state_machine.pipeline_state import PipelineState, Pillars
+    from Cliene.agents.planner import page_sections
+    from Cliene.state_machine.pipeline_state import PipelineState, Pillars
     st = PipelineState(session_id="s", selected_page="landing",
                        pillars=Pillars(theme="editorial-luxury", layout="narrative", color="warm-paper", margins="airy", scope="x"),
                        brief=Brief(sections=[BriefSection(kind="hero"), BriefSection(kind="story")]).model_dump())
@@ -189,7 +189,7 @@ def test_a_lone_section_is_not_a_page_plan(tmp_path):
 
 
 def test_negated_and_unaccented_quotes():
-    from chromaswarm.agents.brief import negated
+    from Cliene.agents.brief import negated
     assert negated("nền tối", "shop mỹ phẩm, không muốn nền tối, thích tông sáng")
     assert not negated("tông sáng", "shop mỹ phẩm, không muốn nền tối, thích tông sáng")
     b = validate({"mode": "dark", "evidence": {"mode": "nền tối"}}, "shop mỹ phẩm, không muốn nền tối")
@@ -199,7 +199,7 @@ def test_negated_and_unaccented_quotes():
 
 
 def test_a_no_in_one_clause_does_not_reach_the_next():
-    from chromaswarm.agents.brief import negated
+    from Cliene.agents.brief import negated
     prompt = "khoảng cách vừa phải không quá chật. Khách là dân văn phòng 24-40 tuổi"
     assert not negated("Khách là dân văn phòng 24-40 tuổi", prompt)
     assert not negated("nut Dat ca phe", "khach dan van phong dung dien thoai, nut Dat ca phe")  # "dùng" typed bare
@@ -208,7 +208,7 @@ def test_a_no_in_one_clause_does_not_reach_the_next():
 
 
 def test_no_photos_said_without_diacritics():
-    from chromaswarm.agents.brief import _literal_facts
+    from Cliene.agents.brief import _literal_facts
     assert _literal_facts("web ca phe, chua co anh")["assets_said"] and _literal_facts("Chưa có ảnh, dùng ảnh mẫu")["assets_said"]
     assert not _literal_facts("web bán ảnh cưới")["assets_said"]
 

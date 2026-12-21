@@ -7,9 +7,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
+import { Tip } from "@/components/ui/tooltip";
 import { ChatComposer } from "@/components/chat-composer";
 
 export type Option = { value: string; label: string; hint: string };
@@ -215,7 +215,7 @@ type Slot = { kind: "logo" | "product-image" | "reference"; label: string; hint:
 const SLOTS: Slot[] = [
   { kind: "logo", label: "Logo", hint: "PNG nền trong suốt, cao ít nhất 64px", multiple: false },
   { kind: "product-image", label: "Ảnh sản phẩm / ảnh thật", hint: "JPG, PNG hoặc WebP, cạnh dài từ 1200px; ảnh đầu tiên dùng cho phần đầu trang", multiple: true },
-  { kind: "reference", label: "Ảnh chụp trang bạn thích", hint: "Chroma đọc màu, bố cục và độ thoáng từ ảnh này", multiple: false },
+  { kind: "reference", label: "Ảnh chụp trang bạn thích", hint: "Cliene đọc màu, bố cục và độ thoáng từ ảnh này", multiple: false },
 ];
 
 /** B4: the user's real files are uploaded (checked by the backend) and used on the page before any stock photo. */
@@ -394,7 +394,7 @@ function ItemPhotos({ lines, photos, busy, onPick, onRemove }: {
                 {/* eslint-disable-next-line @next/next/no-img-element -- the user's own upload served by the backend */}
                 {photo ? <img src={`${BACKEND_HTTP}${photo.url}`} alt={`Ảnh ${name}`} className="size-full object-cover" /> : "Ảnh"}
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm text-fg" title={name}>{name}</span>
+              <Tip label={name}><span className="min-w-0 flex-1 truncate text-sm text-fg">{name}</span></Tip>
               {photo && (
                 <button type="button" onClick={() => onRemove(i)} aria-label={`Bỏ ảnh của ${name}`} disabled={busy}
                   className="grid size-10 shrink-0 place-items-center rounded-md text-xs text-fg-2 hover:text-fg">✕</button>
@@ -533,7 +533,7 @@ function Handover({ q, state, busy, onAnswer }: { q: Question; state: PipelineSt
         <h3 className="text-base font-medium">Đã bàn giao trang</h3>
         <p className="text-sm text-fg-2">
           Dựng trang tiếp theo trong sitemap (giữ nguyên DESIGN.md, có kế hoạch mới để bạn duyệt), hoặc ghi góp ý để
-          tinh chỉnh trang này (Chroma cập nhật kế hoạch, bạn duyệt lại rồi Chroma dựng lại).
+          tinh chỉnh trang này (Cliene cập nhật kế hoạch, bạn duyệt lại rồi Cliene dựng lại).
         </p>
       </div>
       {state.preview_url && (
@@ -597,7 +597,7 @@ const validLink = (v: string) => {
 };
 
 /** Clone, B1: a first-screen screenshot of the link as soon as it is valid, so the user can check it is the
- *  right page before Chroma reads it. Debounced; a page that blocks screenshots simply shows no preview. */
+ *  right page before Cliene reads it. Debounced; a page that blocks screenshots simply shows no preview. */
 function LinkPreview({ url }: { url: string }) {
   const link = validLink(url);
   const [state, setState] = useState<{ link: string; preview?: Preview; error?: string } | null>(null);
@@ -651,7 +651,7 @@ export function CloneSource({ busy, onAnswer, attachments }: { busy: boolean; on
         placeholder="Dán URL trang muốn clone đầy đủ…" attachments={attachments}
         onSubmit={() => { if (url.trim()) onAnswer({ value: { url: url.trim() }, label: url.trim() }); }} />
       <LinkPreview url={url} />
-      <p className="text-sm text-fg-2">Chroma đọc DOM đã render, CSS, nội dung, hình ảnh, logo, font và các tài nguyên trình duyệt tải được để tái tạo trang gốc.</p>
+      <p className="text-sm text-fg-2">Cliene đọc DOM đã render, CSS, nội dung, hình ảnh, logo, font và các tài nguyên trình duyệt tải được để tái tạo trang gốc.</p>
     </div>
   );
 }

@@ -5,10 +5,10 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-from chromaswarm.playwright_engine.swarm import SwarmOverlay
-from chromaswarm.qa.master import _probe, heal_css, run_master_qa, skill_failures
+from Cliene.playwright_engine.swarm import SwarmOverlay
+from Cliene.qa.master import _probe, heal_css, run_master_qa, skill_failures
 
-FIXTURE = (Path(__file__).parents[1] / "chromaswarm/qa/fixtures/skill_defects.html").resolve().as_uri()
+FIXTURE = (Path(__file__).parents[1] / "Cliene/qa/fixtures/skill_defects.html").resolve().as_uri()
 SKILL_RULES = {"skill-measure", "skill-radius-scale", "skill-type-scale", "skill-mixed-surface",
                "skill-clickable-div", "skill-no-name", "skill-img-alt", "design-md-display-font"}
 
@@ -50,8 +50,8 @@ def test_scales_within_limits_pass():
 
 
 def test_plan_starts_with_the_design_intent():
-    from chromaswarm.agents.planner import design_intent, page_sections
-    from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+    from Cliene.agents.planner import design_intent, page_sections
+    from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
     st = PipelineState(session_id="p", raw_prompt="shop nến thơm", domain=Domain.ECOMMERCE, selected_page="home",
                        pillars=Pillars(theme="editorial-luxury", layout="catalog", color="light", margins="balanced",
                                        scope="Dân văn phòng 25-35, muốn họ bấm Đặt mua"))

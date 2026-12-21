@@ -16,12 +16,12 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from playwright.async_api import async_playwright
 
-from chromaswarm.clone.motion_check import DIFF_JS
-from chromaswarm.clone.scene3d import capture_scenes
-from chromaswarm.clone.visual_audit import audit_urls
-from chromaswarm.developer import scene3d
-from chromaswarm.developer.nextjs import NEXT_VERSION, REACT_VERSION
-from chromaswarm.developer.workspace import free_port
+from Cliene.clone.motion_check import DIFF_JS
+from Cliene.clone.scene3d import capture_scenes
+from Cliene.clone.visual_audit import audit_urls
+from Cliene.developer import scene3d
+from Cliene.developer.nextjs import NEXT_VERSION, REACT_VERSION
+from Cliene.developer.workspace import free_port
 
 pytestmark = pytest.mark.skipif(os.environ.get("CHROMASWARM_E2E") != "1", reason="network + npm + Chromium; CHROMASWARM_E2E=1")
 

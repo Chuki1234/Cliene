@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import cv2
 import numpy as np
 
-from chromaswarm.clone.visual_pixels import compare_frames, compare_sequence
-from chromaswarm.clone.visual_audit import audit_urls, timeline
-from chromaswarm.clone.verdict import judge
+from Cliene.clone.visual_pixels import compare_frames, compare_sequence
+from Cliene.clone.visual_audit import audit_urls, timeline,scenario_order
+from Cliene.clone.verdict import judge
 
 
 def picture(x=60, y=40, w=70, h=60, color=(80, 110, 130), blank=False):
@@ -24,6 +24,13 @@ def test_dense_timeline_includes_entrance_and_animation_loop_boundary():
     checkpoints=timeline()
     assert checkpoints[0]==0 and checkpoints[-1]==4500 and len(checkpoints)==136
     assert max(b-a for a,b in zip(checkpoints,checkpoints[1:]))<=34
+
+
+def test_scene_is_audited_before_static_icons_when_visual_budget_is_small():
+    icons=[{'kind':'svg','scroll_y':0,'id':str(i)}for i in range(50)]
+    scene={'kind':'canvas','renderer':'webgl2','scroll_y':900,'id':'scene'}
+    hover={'kind':'button','hover':True,'scroll_y':0,'id':'hover'}
+    assert [x['id']for x in sorted([*icons,hover,scene],key=scenario_order)[:2]]==['scene','hover']
 
 
 def test_equal_canvas_with_oversized_or_displaced_object_fails():
@@ -99,7 +106,7 @@ requestAnimationFrame(frame);
 
 def test_native_bootstrap_runs_before_freeze_and_transfers_timers_to_stepped_clock(tmp_path):
     from playwright.async_api import async_playwright
-    from chromaswarm.clone.visual_clock import STEP_CLOCK
+    from Cliene.clone.visual_clock import STEP_CLOCK
     path=tmp_path/'native.html'
     path.write_text('''<h1>Native bootstrap</h1><script>
 window.framesSeen=0;window.ticks=0;
@@ -214,8 +221,8 @@ function draw(){g.clearRect(0,0,240,160);g.fillStyle='#4488cc';g.fillRect(20+(n+
 
 
 def test_build_runtime_passes_motion_inspector_hints_to_visual_acceptance(tmp_path, monkeypatch):
-    from chromaswarm.build.runtime import LocalBuildRuntime
-    from chromaswarm.clone import visual_audit
+    from Cliene.build.runtime import LocalBuildRuntime
+    from Cliene.clone import visual_audit
     runtime = LocalBuildRuntime(tmp_path, headed=False)
     session = runtime._s('test')
     session.base_url, session.route = 'http://localhost:3003', '/demo'

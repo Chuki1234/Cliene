@@ -4,8 +4,8 @@ import asyncio
 
 import pytest
 
-from chromaswarm.mcp_motion.client import MotionError, build_effects, server_params
-from chromaswarm.mcp_motion.server import build_effect, pick_effect
+from Cliene.mcp_motion.client import MotionError, build_effects, server_params
+from Cliene.mcp_motion.server import build_effect, pick_effect
 
 
 def test_mcp_round_trip_returns_scoped_reduced_motion_css():
@@ -41,7 +41,7 @@ def test_external_server_can_be_configured():
 
 
 def test_clone_effects_are_built_as_scoped_reduced_motion_safe_css():
-    from chromaswarm.mcp_motion.server import BUILDERS, build_effect
+    from Cliene.mcp_motion.server import BUILDERS, build_effect
     for effect in ("scroll-reveal", "marquee", "hover-lift", "hover-zoom", "hover-image", "underline-link",
                    "sticky-blur", "smooth-scroll"):
         out = build_effect(effect, "hero", 400, "ease", page="clone")
@@ -54,7 +54,7 @@ def test_clone_effects_are_built_as_scoped_reduced_motion_safe_css():
 
 
 def test_hover_and_reveal_readings_map_onto_effects():
-    from chromaswarm.clone.motion import assign, hover_effects
+    from Cliene.clone.motion import assign, hover_effects
     still = {"tf": "none", "shadow": "none", "bgSize": "auto", "deco": "none", "border": "0px none", "imgTf": "none",
              "visibleImages": 3, "top": 100}
     lifted = {**still, "tf": "matrix(1, 0, 0, 1, 0, -4)", "shadow": "rgba(0, 0, 0, 0.1) 0px 8px 24px 0px"}

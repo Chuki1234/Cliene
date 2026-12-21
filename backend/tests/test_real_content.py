@@ -4,11 +4,11 @@ import asyncio
 
 import pytest
 
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.copywriter import facts_for
-from chromaswarm.developer.real_content import fields, parse
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+from Cliene.developer.content import build_copy
+from Cliene.developer.copywriter import facts_for
+from Cliene.developer.real_content import fields, parse
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
 
 FORM = {
     "offer": "đồ nội thất gỗ sồi làm thủ công tại Đà Lạt, cho căn hộ nhỏ",
@@ -101,14 +101,14 @@ def test_a_photo_attached_to_a_line_goes_to_that_item_only():
     assert "product-image" not in copy.items[0].image  # the other line keeps a stock photo of its own, never this one
     assert parse({"items": FORM["items"], "item_photos": "x"}).items[0].image == ""
     # it is that item's photo only: never repeated on the hero and the other cards
-    from chromaswarm.state_machine.pipeline_state import Asset
+    from Cliene.state_machine.pipeline_state import Asset
     st = state(real_content=rc.model_dump(), assets=[Asset(kind="product-image", path_or_text=photo)])
     assert "/images/product-image-0123456789ab.jpg" not in build_copy(st).images
 
 
 def test_item_cards_prefer_their_own_photo():
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.agents.planner import NAV
+    from Cliene.developer.nextjs import render_section
+    from Cliene.agents.planner import NAV
     rc = parse({**FORM, "item_photos": ["uploads/product-image-0123456789ab.jpg"]})
     copy = build_copy(state(real_content=rc.model_dump()))
     grid = render_section(NAV.model_copy(update={"id": "products", "structure": "grid-4"}), copy).content

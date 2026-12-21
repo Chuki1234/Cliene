@@ -2,9 +2,9 @@
 
 import pytest
 
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.copywriter import facts_for, validate
-from chromaswarm.developer.industry import (
+from Cliene.developer.content import build_copy
+from Cliene.developer.copywriter import facts_for, validate
+from Cliene.developer.industry import (
     BAKERY,
     BEAUTY,
     CAFE,
@@ -24,9 +24,9 @@ from chromaswarm.developer.industry import (
     detect,
     stray,
 )
-from chromaswarm.developer.real_content import fields
-from chromaswarm.qa.ai_tells import copy_tells
-from chromaswarm.state_machine.pipeline_state import Domain, Pillars, PipelineState
+from Cliene.developer.real_content import fields
+from Cliene.qa.ai_tells import copy_tells
+from Cliene.state_machine.pipeline_state import Domain, Pillars, PipelineState
 
 E, B = Domain.ECOMMERCE, Domain.BOOKING
 
@@ -112,7 +112,7 @@ def test_copywriter_sends_back_a_field_written_for_another_industry():
 
 
 def test_a_software_page_shows_its_own_records_and_a_screen_per_row():
-    from chromaswarm.developer.creative_sections import screen_props
+    from Cliene.developer.creative_sections import screen_props
     copy = build_copy(state("Phần mềm Sổ Nhanh giúp quán nhỏ quản lý đơn hàng và kho trên điện thoại", Domain.SAAS))
     assert copy.preview_nav[:2] == ["Đơn hàng", "Kho"] and "Đơn" in copy.preview_rows[0][0]
     screens = screen_props(copy)[:3]  # the story rows take the first three; the feature list may use the rest
@@ -122,9 +122,9 @@ def test_a_software_page_shows_its_own_records_and_a_screen_per_row():
 
 
 def test_a_software_feature_list_shows_each_features_own_screen_never_a_stock_photo():
-    from chromaswarm.agents.planner import BRIEF_SECTIONS
-    from chromaswarm.developer.creative_sections import feature_screens
-    from chromaswarm.developer.nextjs import BY_STRUCTURE
+    from Cliene.agents.planner import BRIEF_SECTIONS
+    from Cliene.developer.creative_sections import feature_screens
+    from Cliene.developer.nextjs import BY_STRUCTURE
     copy = build_copy(PipelineState(session_id="f", raw_prompt="Phần mềm Sổ Nhanh quản lý đơn hàng và kho",
                                     domain=Domain.SAAS, selected_page="landing", mode="creative"))
     shown = {sc["title"]: sc["rows"][0]["name"] for sc in feature_screens(copy, [i.name for i in copy.cards])}

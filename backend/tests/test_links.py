@@ -4,11 +4,11 @@ import re
 
 import pytest
 
-from chromaswarm.agents.planner import page_sections
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.nextjs import render_section, routes_file
-from chromaswarm.developer.order import ORDER_DIALOG_TSX
-from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+from Cliene.agents.planner import page_sections
+from Cliene.developer.content import build_copy
+from Cliene.developer.nextjs import render_section, routes_file
+from Cliene.developer.order import ORDER_DIALOG_TSX
+from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
 
 ROUTES = {"landing": "/", "catalog": "/catalog", "pdp": "/pdp", "cart": "/cart"}
 
@@ -75,7 +75,7 @@ def test_shop_footer_lists_only_links_that_lead_somewhere():
 
 
 def test_categories_come_from_the_items_never_handed_out_in_turn():
-    from chromaswarm.developer.creative_copy import guess_category
+    from Cliene.developer.creative_copy import guess_category
     cats = ["Bánh mì", "Bánh ngọt", "Bánh kem", "Hộp quà"]
     assert guess_category("Bánh kem bắp", cats) == "Bánh kem" and guess_category("Croissant bơ", cats) == ""
     copy = build_copy(state("catalog"))

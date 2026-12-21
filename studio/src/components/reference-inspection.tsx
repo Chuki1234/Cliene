@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Disclosure } from "@/components/ui/disclosure";
 
 export type InspectionSummary = {
   status: string; total: number; visited: number; error?: string; vision_identified?: number;
@@ -67,9 +68,12 @@ export function ReferenceInspection({ summary, session, initialReport }: { summa
         <>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2"><Label htmlFor={`inspection-section-${session}`}>Section</Label>
-              <NativeSelect id={`inspection-section-${session}`} value={current?.id ?? ""} onChange={e => { setSection(e.target.value); setChosen(""); }}>
-                {report.sections.map(s => <NativeSelectOption key={s.id} value={s.id}>{s.id} · {s.visited}/{s.total}</NativeSelectOption>)}
-              </NativeSelect></div>
+              <Select value={current?.id ?? ""} onValueChange={v => { setSection(v); setChosen(""); }}>
+                <SelectTrigger id={`inspection-section-${session}`}><SelectValue placeholder="Chọn section" /></SelectTrigger>
+                <SelectContent>
+                  {report.sections.map(s => <SelectItem key={s.id} value={s.id}>{s.id} · {s.visited}/{s.total}</SelectItem>)}
+                </SelectContent>
+              </Select></div>
             <div className="space-y-2"><Label htmlFor={`inspection-search-${session}`}>Tìm component hoặc vật thể</Label>
               <Input id={`inspection-search-${session}`} value={query} onChange={e => setQuery(e.target.value)} placeholder="Nút, CV, món ăn…" /></div>
           </div>
@@ -85,14 +89,13 @@ export function ReferenceInspection({ summary, session, initialReport }: { summa
             </div>
             {active && <ComponentFacts key={active.id} item={active} base={base} />}
           </div>
-          <details className="border-t border-line pt-3 text-xs text-fg-2">
-            <summary className="cursor-pointer py-2">Phạm vi và giới hạn lượt dò</summary>
+          <Disclosure className="border-t border-line pt-3 text-xs text-fg-2" summaryClassName="min-h-11 py-2" summary="Phạm vi và giới hạn lượt dò">
             <p className="py-2">Viewport: {report.viewport?.width} × {report.viewport?.height}px. Có {report.hidden_controls ?? 0} control đang ẩn, chưa tính là đã chạm.</p>
             <p className="pb-2">{report.clipped_components?.length ?? 0} phần tử nằm ngoài khung cắt/cuộn ở trạng thái đo, không tính vào danh sách đang hiển thị.</p>
             <ul className="list-disc space-y-1 pl-4">{report.limitations?.map(s => <li key={s}>{s}</li>)}</ul>
-          </details>
-          <a href={`${base}inspection.json`} target="_blank" rel="noreferrer" className="self-start text-xs text-accent underline underline-offset-4">Mở báo cáo đầy đủ ↗</a>
-          {!initialReport && <a href={`/inspect/${encodeURIComponent(session)}`} target="_blank" rel="noreferrer" className="self-start text-xs text-accent underline underline-offset-4">Mở trình xem component ↗</a>}
+          </Disclosure>
+          <a href={`${base}inspection.json`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center self-start text-xs text-accent underline underline-offset-4">Mở báo cáo đầy đủ ↗</a>
+          {!initialReport && <a href={`/inspect/${encodeURIComponent(session)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center self-start text-xs text-accent underline underline-offset-4">Mở trình xem component ↗</a>}
         </>
       )}
     </Card>

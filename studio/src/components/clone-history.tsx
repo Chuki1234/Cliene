@@ -26,7 +26,7 @@ export function useCloneSessions(): Saved[] | null {
   return rows;
 }
 
-/** The saved conversation of a Clone session, as thread items (answers and Chroma's notices). */
+/** The saved conversation of a Clone session, as thread items (answers and Cliene's notices). */
 type SavedMessage = { role: "user" | "assistant"; kind: string; text: string; step: string | null;
   payload?: { url?: string; status?: string | null } | null };
 

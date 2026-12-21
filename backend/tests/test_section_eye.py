@@ -2,10 +2,10 @@
 
 import asyncio
 
-from chromaswarm.developer.stylist import StylePatch
-from chromaswarm.qa.section_eye import Verdict, validate
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Step
+from Cliene.developer.stylist import StylePatch
+from Cliene.qa.section_eye import Verdict, validate
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Step
 
 from test_build import DEAD, HAPPY, FakeBuild, drive, qa
 
@@ -98,7 +98,7 @@ def test_fixes_that_break_master_qa_are_all_dropped(tmp_path):
 
 
 def test_a_named_brand_is_used_instead_of_the_prompt_sentence():
-    from chromaswarm.developer.creative_copy import named_brand
+    from Cliene.developer.creative_copy import named_brand
     assert named_brand("Làm landing page cho phần mềm quản lý kho StockPilot dành cho shop online") == "StockPilot"
     assert named_brand("Web bán trà tên Mộc Trà ở Đà Lạt") == "Mộc Trà"
     assert named_brand("web bán đồ nội thất tối giản") is None
@@ -116,7 +116,7 @@ def test_a_variant_is_tried_first_and_kept_when_the_eye_prefers_it(tmp_path):
 
 
 def test_the_users_dislikes_reach_every_reviewer():
-    from chromaswarm.qa.section_eye import SectionEye
+    from Cliene.qa.section_eye import SectionEye
     seen = {}
 
     class Vision:
@@ -129,8 +129,8 @@ def test_the_users_dislikes_reach_every_reviewer():
 
 
 def test_every_variant_passes_the_layer_rules():
-    from chromaswarm.developer.stylist import validate_css
-    from chromaswarm.developer.variants import VARIANTS
+    from Cliene.developer.stylist import validate_css
+    from Cliene.developer.variants import VARIANTS
     for structure, variants in VARIANTS.items():
         for v in variants:
             clean, rejected = validate_css(v.for_section("x"), ["x"])

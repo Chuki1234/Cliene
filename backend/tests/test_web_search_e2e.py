@@ -10,9 +10,9 @@ import pytest
 from fastapi.testclient import TestClient
 from playwright.sync_api import expect, sync_playwright
 
-from chromaswarm import main
-from chromaswarm.agents.web_search import WebAnswer, sources_from
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
+from Cliene import main
+from Cliene.agents.web_search import WebAnswer, sources_from
+from Cliene.state_machine.graph import Deps, PipelineRunner
 
 pytestmark = pytest.mark.skipif(os.environ.get('CHROMASWARM_E2E') != '1', reason='real Studio/Chromium; CHROMASWARM_E2E=1')
 CORS = {'Access-Control-Allow-Origin': '*'}

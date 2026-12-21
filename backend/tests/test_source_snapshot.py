@@ -19,12 +19,12 @@ import subprocess
 
 from playwright.async_api import async_playwright
 
-from chromaswarm.build import runtime as runtime_module
-from chromaswarm.build.runtime import LocalBuildRuntime
-from chromaswarm.clone import components as cmp
-from chromaswarm.qa.master import QaFailure, QaReport, QaTest
-from chromaswarm.clone.source import asset_name, capture_linked, capture_source, linked_targets, local_url, root_path, script_prefixes, record_source_responses, rewrite_scene_asset, rewrite_next_flight
-from chromaswarm.developer.source_assets import ASSET_ROUTE
+from Cliene.build import runtime as runtime_module
+from Cliene.build.runtime import LocalBuildRuntime
+from Cliene.clone import components as cmp
+from Cliene.qa.master import QaFailure, QaReport, QaTest
+from Cliene.clone.source import asset_name, capture_linked, capture_source, linked_targets, local_url, root_path, script_prefixes, record_source_responses, rewrite_scene_asset, rewrite_next_flight
+from Cliene.developer.source_assets import ASSET_ROUTE
 
 SITE = {
     "index.html": """<!doctype html><html><head><meta charset=utf-8><title>App</title>
@@ -203,20 +203,24 @@ def test_runtime_asset_urls_resolve_only_to_captured_files(tmp_path):
         ("https://source.test/_next/image?url=%2Fstatic%2Ffloor.jpg&w=1920&q=100&dpl=old", b"floor1920", "image/jpeg"),
         ("https://source.test/_next/image?url=%2Fstatic%2Ffloor.jpg&w=3840&q=100", b"floor3840", "image/jpeg"),
         ("https://source.test/static/cube.splinecode", b"\x00\xffscene", "application/octet-stream"),
+        ("https://source.test/static/favicon.ico?v=1", b"icon-version-1", "image/x-icon"),
+        ("https://cdn.test/static/external.splinecode", b"external-scene", "application/octet-stream"),
     ):
-        name = "root/static/cube.splinecode" if url.endswith("splinecode") else asset_name(url)
+        name = "root/static/cube.splinecode" if url == "https://source.test/static/cube.splinecode" else asset_name(url)
         file = public / (name[5:] if name.startswith("root/") else "reference/" + name)
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
         resources.append({"url": url, "file": name, "mime": mime})
-    (public / "reference/SOURCE_MANIFEST.json").write_text(json.dumps({"resources": resources}))
+    (public / "reference/SOURCE_MANIFEST.json").write_text(json.dumps({"url":"https://source.test/","resources": resources}))
     (tmp_path / "route.mjs").write_text(ASSET_ROUTE)
     host = hashlib.sha256(b"https://source.test").hexdigest()[:12]
     paths = [f"/reference/assets/{host}/_next/image?url=%2Fstatic%2Ffloor.jpg&w=1600&q=100",
              f"/reference/assets/{host}/_next/image?url=%2Freference%2Fassets%2F{host}%2Fstatic%2Ffloor.jpg&w=3840&q=100&dpl=new",
              f"/reference/assets/{host}/static/cube.splinecode",
              f"/reference/assets/{host}/_next/image?url=https%3A%2F%2Funread.test%2Fx.jpg&w=1920",
-             f"/reference/assets/{host}/api/private"]
+             f"/reference/assets/{host}/api/private",
+             '/static/favicon.ico?v=1','/static/favicon.ico?v=unread',
+             '/static/external.splinecode','/static/cube.splinecode']
     (tmp_path / "test.mjs").write_text('''import {GET} from './route.mjs';
 const out=[];
 for(const path of ''' + json.dumps(paths) + ''') {
@@ -226,10 +230,11 @@ for(const path of ''' + json.dumps(paths) + ''') {
 console.log(JSON.stringify(out));''')
     result = subprocess.run(["node", "test.mjs"], cwd=tmp_path, capture_output=True, text=True, check=True)
     actual = json.loads(result.stdout)
-    assert [r["status"] for r in actual] == [200, 200, 200, 404, 404]
+    assert [r["status"] for r in actual] == [200, 200, 200, 404, 404,200,404,404,200]
     assert bytes(actual[0]["bytes"]) == b"floor1920" and actual[0]["mime"] == "image/jpeg"
     assert bytes(actual[1]["bytes"]) == b"floor3840"
     assert bytes(actual[2]["bytes"]) == b"\x00\xffscene"
+    assert bytes(actual[5]['bytes'])==b'icon-version-1'
 
 
 def test_browser_negotiated_image_bytes_are_kept_and_api_payloads_are_excluded(tmp_path):
@@ -370,7 +375,7 @@ def test_interaction_asset_discovery_keeps_audio_and_never_patches_generated_app
     (site/'interaction.wav').write_bytes(b'RIFF-public-frontend-audio')
     (site/'private.json').write_text('{"token":"never-export-this"}')
     server,url=serve(site);out=tmp_path/'source'
-    from chromaswarm.clone.source import merge_runtime_assets
+    from Cliene.clone.source import merge_runtime_assets
     async def run():
         async with async_playwright()as pw:
             b=await pw.chromium.launch();p=await b.new_page();record_source_responses(p)
@@ -563,3 +568,146 @@ def test_a_saved_page_is_measured_by_the_reader_that_read_the_original(tmp_path,
 
     assert asyncio.run(run()) == ({"hero": []}, {"hero": {"top": 0}}) and asked == ["http://localhost:3001/"]
 
+
+
+def test_ssr_inline_css_keeps_its_exact_text_when_asset_paths_are_unchanged(tmp_path):
+    import re
+    site=tmp_path/'site';site.mkdir();(site/'assets').mkdir()
+    css=".box{background:url(/assets/logo.svg#mark)}.inline{background:url(data:image/svg+xml;base64,PHN2Zy8+)}"
+    (site/'index.html').write_text('<h1>SSR style fidelity</h1><style id="critical">'+css+'</style><div class="box"></div><script id="__NEXT_DATA__" type="application/json">{}</script><script src="/hydrate.js"></script>')
+    (site/'hydrate.js').write_text('window.hydrated=true')
+    (site/'assets/logo.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg"><symbol id="mark"/></svg>')
+    server,url=serve(site);out=tmp_path/'saved'
+    async def run():
+        async with async_playwright()as pw:
+            b=await pw.chromium.launch();page=await b.new_page();record_source_responses(page)
+            try:
+                await page.goto(url,wait_until='networkidle')
+                return await capture_source(page,out,{})
+            finally:await b.close()
+    try:result=asyncio.run(run())
+    finally:server.shutdown();server.server_close()
+    assert result['entry_mode']=='ssr-bootstrap'
+    saved=re.search(r'<style id="critical">(.*?)</style>',(out/'index.html').read_text(),re.S)[1]
+    assert saved==css
+    assert 'https://'not in saved and 'http://'not in saved
+
+
+TABLE_SITE = """<!doctype html><html><head><meta charset=utf-8><title>Bảng</title></head>
+<body style="margin:8px"><table width=530 cellspacing=0 cellpadding=0><tr><td style="height:527px">
+<font>Một trang cũ dựng bằng bảng, không có div</font></td></tr></table></body></html>"""
+
+
+def test_a_page_built_from_tables_keeps_its_sections_marked(tmp_path):
+    """paulgraham.com has no section, header or div: its section is a <table>. Without it in the list the saved
+    page kept no marks at all and B10 found no section in the rebuild."""
+    (tmp_path / "site").mkdir()
+    (tmp_path / "site" / "index.html").write_text(TABLE_SITE, encoding="utf-8")
+    out = tmp_path / "ws" / "s1" / "artifacts" / "source"
+    box = {"page": {"top": 8, "left": 8, "width": 530, "height": 527}}
+
+    async def run():
+        async with async_playwright() as pw:
+            browser = await pw.chromium.launch()
+            page = await browser.new_page(viewport={"width": 1440, "height": 900})
+            original, url = serve(tmp_path / "site")
+            await page.goto(url, wait_until="networkidle")
+            await capture_source(page, out, box)
+            original.shutdown()
+            saved = (out / "index.html").read_text(encoding="utf-8")
+            # the saved page marks itself again when it runs, at this width and at another one
+            marked = []
+            for width in (1440, 900):
+                (tmp_path / "again").mkdir(exist_ok=True)
+                (tmp_path / "again" / "index.html").write_text(saved, encoding="utf-8")
+                server, again = serve(tmp_path / "again")
+                p = await browser.new_page(viewport={"width": width, "height": 900})
+                await p.goto(again, wait_until="load")
+                await p.wait_for_function("() => document.querySelector('[data-swarm-section]')", timeout=8000)
+                marked.append(await p.evaluate("() => document.querySelector('[data-swarm-section=page]').tagName"))
+                server.shutdown()
+            await browser.close()
+            return saved, marked
+
+    saved, marked = asyncio.run(run())
+    assert '"id":"page"' in saved and '"tag":"TABLE"' in saved
+    assert marked == ["TABLE", "TABLE"]
+
+
+def test_section_identity_survives_portal_insertion_and_repairs_stale_marks():
+    """Equal-size decorative layers must not steal the hero's recorded positional path."""
+    from Cliene.clone.source import SECTIONS_JS
+
+    async def run():
+        async with async_playwright() as pw:
+            browser = await pw.chromium.launch()
+            page = await browser.new_page(viewport={"width": 1440, "height": 900})
+            await page.set_content("""<style>body{margin:0}.stage,.decoy{width:1440px;height:900px}</style>
+                <main><div class="stage"><h1>Actual hero</h1></div></main>""")
+            # A portal inserted before main shifts the old path onto a same-tag/same-box decoy.
+            await page.evaluate("""() => {const d=document.createElement('div');
+                d.innerHTML='<div class="decoy" data-swarm-section="hero"></div>';
+                document.body.prepend(d)}""")
+            await page.evaluate("marks => (" + SECTIONS_JS + ")(marks,1440)", [{"id": "hero", "path": [0, 0], "tag": "DIV",
+                "identity": "div.stage", "box": {"top": 0, "left": 0, "width": 1440, "height": 900}}])
+            await page.wait_for_function("() => document.querySelector('.stage').dataset.swarmSection==='hero'")
+            assert await page.locator('.decoy[data-swarm-section]').count() == 0
+            # The source keeps its identity while its animation changes its size and moves it.
+            await page.evaluate("() => {const e=document.querySelector('.stage');e.style.height='450px';document.body.prepend(e)}")
+            await page.wait_for_timeout(250)
+            assert await page.locator('[data-swarm-section=hero]').inner_text() == 'Actual hero'
+            await browser.close()
+    asyncio.run(run())
+
+
+def test_missing_runtime_variant_updates_source_and_requires_rebuild(tmp_path):
+    from Cliene.clone.source import recover_requested_assets
+    fetched=[]
+    class Handler(SimpleHTTPRequestHandler):
+        def log_message(self,*_):pass
+        def do_GET(self):
+            fetched.append(self.path)
+            if self.path=='/redirect.png':
+                self.send_response(302);self.send_header('Location','/private.png');self.end_headers();return
+            self.send_response(200)
+            self.send_header('Content-Type','text/html'if self.path=='/bad.png'else 'image/png')
+            self.end_headers();self.wfile.write(b'variant-file')
+    server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    source=tmp_path/'ws/s1/artifacts/source';source.mkdir(parents=True)
+    (source/'index.html').write_text('<html><body><h1>Source</h1></body></html>')
+    manifest={'url':f'http://127.0.0.1:{server.server_port}/','resources':[],'bytes':0,'sections':['hero']}
+    (source/'SOURCE_MANIFEST.json').write_text(json.dumps(manifest))
+    async def run():
+        async with async_playwright()as pw:
+            api=await pw.request.new_context()
+            try:
+                result=await recover_requested_assets(api,[{'url':'http://localhost:3999'+path}for path in
+                    ['/night.png','/bad.png','/redirect.png','/api/secret.png','/private.json','/reference/x.png','/a/../private.png']]
+                    +[{'url':'https://external.test/private.png'}],source,'http://localhost:3999')
+                again=await recover_requested_assets(api,[{'url':'http://localhost:3999/night.png'}],source,'http://localhost:3999')
+                return result,again
+            finally:await api.dispose()
+    try:result,again=asyncio.run(run())
+    finally:server.shutdown();server.server_close()
+    assert result['added']==1 and len(result['failures'])==2 and again['added']==0
+    assert set(fetched)=={'/night.png','/bad.png','/redirect.png'}
+    assert (source/'root/night.png').read_bytes()==b'variant-file'
+    assert not (tmp_path/'ws/s1/app/public/night.png').exists()
+    runtime=LocalBuildRuntime(tmp_path/'ws',headed=False)
+    runtime.use_source_snapshot('s1',manifest,['hero'])
+    assert (tmp_path/'ws/s1/app/public/night.png').read_bytes()==b'variant-file'
+
+
+def test_ephemeral_blob_assets_do_not_trigger_endless_rebuilds(tmp_path):
+    from Cliene.clone.source import merge_runtime_assets
+    (tmp_path/'SOURCE_MANIFEST.json').write_text(json.dumps({'url':'https://source.test/',
+        'resources':[],'bytes':0,'assets':0}))
+    page=SimpleNamespace(_cs_source_capture={'bodies':{
+        'blob:https://source.test/random-1':(b'generated texture','image/webp'),
+        'data:image/png;base64,AA':(b'inline','image/png'),
+        'https://source.test/sound.mp3':(b'public audio','audio/mpeg')}})
+    result=asyncio.run(merge_runtime_assets(page,tmp_path))
+    assert result['added']==1
+    manifest=json.loads((tmp_path/'SOURCE_MANIFEST.json').read_text())
+    assert [r['url']for r in manifest['resources']]==['https://source.test/sound.mp3']
