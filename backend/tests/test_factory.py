@@ -2,11 +2,11 @@
 
 import asyncio
 
-from chromaswarm.clone import components as cmp
-from chromaswarm.clone.motion_check import MotionReport, build_report, summary
-from chromaswarm.mcp_motion.server import build_effect
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Step
+from Cliene.clone import components as cmp
+from Cliene.clone.motion_check import MotionReport, build_report, summary
+from Cliene.mcp_motion.server import build_effect
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Step
 from tests.test_build import FakeBuild
 from tests.test_clone import fake_reader
 
@@ -220,7 +220,7 @@ def test_a_pill_nav_link_pairs_with_a_plain_link_for_half_credit_and_only_its_ty
 # ------------------------------------------------------------------ measured layout
 
 def test_xy_cut_rebuilds_rows_and_columns_and_cards_hold_their_pieces():
-    from chromaswarm.clone.layout import build_tree
+    from Cliene.clone.layout import build_tree
     pieces = [comp("heading", 100, 40, 600, 80, fs=56),
               comp("card", 100, 200, 380, 300, radius=16), comp("image", 100, 200, 380, 220), comp("heading", 120, 440, 300, 30, fs=20),
               comp("card", 530, 200, 380, 300, radius=16), comp("image", 530, 200, 380, 220), comp("heading", 550, 440, 300, 30, fs=20)]
@@ -232,17 +232,17 @@ def test_xy_cut_rebuilds_rows_and_columns_and_cards_hold_their_pieces():
 
 
 def test_text_over_a_picture_becomes_a_layer_with_the_picture_behind():
-    from chromaswarm.clone.layout import build_tree
+    from Cliene.clone.layout import build_tree
     tree = build_tree([comp("image", 300, 0, 800, 800), comp("heading", 100, 200, 1200, 200, fs=96),
                        comp("button", 1000, 700, 140, 48)])
     assert tree.kind == "layer" and tree.children[1].kind == "back-image"
 
 
 def test_measured_section_places_pieces_at_their_measured_spot_on_desktop_only():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import PipelineState
     layout = [comp("heading", 120, 96, 600, 128, fs=64, fw=500, ls=-2, lh=1).model_dump(),
               comp("text", 840, 100, 480, 72, fs=18, lh=1.5, color="#555555").model_dump(),
               comp("button", 840, 200, 160, 48, radius=999, pad=[12, 24, 12, 24], bg="#111111").model_dump(),
@@ -260,8 +260,8 @@ def test_measured_section_places_pieces_at_their_measured_spot_on_desktop_only()
 
 
 def test_interactive_structures_keep_their_template():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.measured import measurable
+    from Cliene.agents.planner import Section
+    from Cliene.developer.measured import measurable
     layout = [comp("heading", 0, 0, 100, 40).model_dump(), comp("text", 0, 60, 100, 40).model_dump()]
     assert measurable(Section(id="faq", name="FAQ", structure="accordion", content="x", layout=layout))  # rows open/close
     assert measurable(Section(id="site-header", name="H", structure="sticky-bar", content="x", layout=layout))
@@ -269,10 +269,10 @@ def test_interactive_structures_keep_their_template():
 
 
 def test_a_measured_header_links_to_the_sites_real_pages_and_gets_a_monogram_not_a_photo():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import PipelineState
     layout = [comp("image", 48, 20, 32, 32).model_dump(), comp("link", 600, 24, 60, 24, fs=14, chars=5).model_dump(),
               comp("link", 700, 24, 70, 24, fs=14, chars=8).model_dump()]
     sec = Section(id="site-header", name="Header", structure="sticky-bar", content="x", layout=layout,
@@ -287,7 +287,7 @@ def test_a_measured_header_links_to_the_sites_real_pages_and_gets_a_monogram_not
 def test_reference_measuring_handles_split_headlines_carousels_wrappers_and_wordmarks():
     """The reader's component JS on a page built to contain each trap the alex-lehmann.com clone hit."""
     from playwright.async_api import async_playwright
-    from chromaswarm.clone.components import COMPONENTS_JS
+    from Cliene.clone.components import COMPONENTS_JS
     html = """<body style="margin:0;font:16px sans-serif">
     <section style="position:relative;height:900px">
       <h1 style="position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;align-items:start;font-size:120px;margin:0">
@@ -325,10 +325,10 @@ def test_reference_measuring_handles_split_headlines_carousels_wrappers_and_word
 
 
 def test_one_line_and_centred_pieces_stay_one_line_and_centred():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import PipelineState
     layout = [comp("heading", 651, 140, 138, 37, fs=37, chars=10).model_dump(),
               comp("text", 120, 600, 1200, 120, fs=18, lh=1.5, chars=300).model_dump()]
     sec = Section(id="site-footer", name="Footer", structure="footer-columns", content="x", layout=layout,
@@ -341,10 +341,10 @@ def test_one_line_and_centred_pieces_stay_one_line_and_centred():
 
 
 def test_a_row_that_outgrows_the_page_wraps_instead_of_pushing_controls_off_screen():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import PipelineState
     layout = [comp("text", 48, 40, 300, 24, fs=16, chars=20).model_dump(),
               comp("button", 1240, 30, 150, 48, radius=8, bg="#111111", chars=12).model_dump()]
     sec = Section(id="cta", name="CTA", structure="full-bleed-band", content="x", layout=layout,
@@ -356,14 +356,14 @@ def test_a_row_that_outgrows_the_page_wraps_instead_of_pushing_controls_off_scre
 
 def test_control_border_heal_uses_the_controls_own_text_colour():
     import inspect
-    from chromaswarm.qa import master
+    from Cliene.qa import master
     assert "border: 1px solid currentColor;" in inspect.getsource(master)
 
 
 def test_error_colour_reads_on_the_page_in_every_mode():
     """An invalid field turns its border --danger: it must stand out on the page (QA caught 2.1:1 on cal.com)."""
-    from chromaswarm.engines.color import wcag_contrast
-    from chromaswarm.engines.palette import Mode, generate_palette
+    from Cliene.engines.color import wcag_contrast
+    from Cliene.engines.palette import Mode, generate_palette
     for seed in ("#e85d4a", "#2238c7", "#f5b400"):
         for mode in (Mode.LIGHT, Mode.DARK, Mode.WARM_PAPER):
             p = generate_palette(seed, mode)
@@ -373,7 +373,7 @@ def test_error_colour_reads_on_the_page_in_every_mode():
 
 def test_html_mockups_become_one_picture_and_dark_sections_are_bands():
     from playwright.async_api import async_playwright
-    from chromaswarm.clone.components import measure_reference
+    from Cliene.clone.components import measure_reference
     labels = "".join(f'<span style="display:block;font-size:11px">Row {i}</span>' for i in range(10))
     html = f"""<body style="margin:0;background:#fff;font:16px sans-serif">
     <section style="height:600px;padding:40px">
@@ -399,7 +399,7 @@ def test_html_mockups_become_one_picture_and_dark_sections_are_bands():
 def test_centred_text_lines_are_counted_from_the_text_not_the_box():
     """QA's 'centred paragraph ≥3 lines' rule: a one-line centred link padded to 48px is one line."""
     from playwright.async_api import async_playwright
-    from chromaswarm.qa.master import PROBE_JS
+    from Cliene.qa.master import PROBE_JS
     html = """<body><a href="#" style="display:inline-flex;align-items:center;min-height:48px;font-size:12px;text-align:center">One line</a>
       <p style="width:200px;text-align:center;font-size:16px">A centred paragraph long enough to wrap onto several lines of text here.</p></body>"""
 
@@ -417,10 +417,10 @@ def test_centred_text_lines_are_counted_from_the_text_not_the_box():
 
 
 def test_a_measured_accordion_keeps_its_rows_and_they_open():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import PipelineState
     layout = []
     for n in range(3):
         y = 100 + n * 80
@@ -431,16 +431,16 @@ def test_a_measured_accordion_keeps_its_rows_and_they_open():
                   layout_box={"top": 0, "left": 0, "width": 1440, "height": 420})
     words: dict = {}
     code = render_section(sec, build_copy(PipelineState(session_id="s", raw_prompt="x")), "clone", content=words).content
-    assert code.count("<details") == 3 and code.count('data-swarm-role="button"') == 3
+    assert code.count("<Disclosure ") == 3 and code.count('id="faq-item-') == 3 and "<details" not in code
     assert "answer" in words["faq"]
 
 
 def test_measured_colours_are_used_only_where_they_still_read():
     """White words that sat on a photo must not land on our light section; readable ones keep their colour."""
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import PipelineState
     layout = [comp("heading", 100, 100, 600, 80, fs=48, chars=20, color="#ffffff").model_dump(),
               comp("text", 100, 220, 600, 48, fs=16, chars=60, color="#0a0a0a9e").model_dump(),
               comp("button", 100, 300, 160, 40, fs=14, chars=10, color="#ffffff", bg="#111111", radius=99).model_dump()]
@@ -453,10 +453,10 @@ def test_measured_colours_are_used_only_where_they_still_read():
 
 
 def test_phone_tap_targets_win_over_the_desktop_minimum():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import PipelineState
     layout = [comp("link", 100, 20, 60, 20, fs=14, chars=5).model_dump(), comp("link", 200, 20, 60, 20, fs=14, chars=5).model_dump()]
     sec = Section(id="nav", name="Nav", structure="footer-columns", content="x", layout=layout,
                   layout_box={"top": 0, "left": 0, "width": 1440, "height": 60})
@@ -465,10 +465,10 @@ def test_phone_tap_targets_win_over_the_desktop_minimum():
 
 
 def test_canvas_and_logos_keep_measured_skeletons_and_clone_adds_no_stock_photos():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import CloneSource, PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import CloneSource, PipelineState
     layout = [comp("image", 800, 100, 560, 520, media="canvas").model_dump(),
               comp("image", 40, 20, 96, 28, media="svg").model_dump(),
               comp("heading", 100, 200, 500, 120, fs=72, chars=20).model_dump()]
@@ -484,8 +484,8 @@ def test_canvas_and_logos_keep_measured_skeletons_and_clone_adds_no_stock_photos
 
 
 def test_top_down_analysis_covers_overview_then_each_section_in_order():
-    from chromaswarm.clone.analysis import build
-    from chromaswarm.state_machine.pipeline_state import CloneSource
+    from Cliene.clone.analysis import build
+    from Cliene.state_machine.pipeline_state import CloneSource
     clone = CloneSource(url="https://resend.com", heading_font="Inter", body_font="Inter",
                         pillars={"theme": "tech-minimal", "layout": "landing", "margins": "airy"},
                         boxes={"site-header": {"top": 0, "left": 0, "width": 1440, "height": 72, "bg": "#000000", "page": "#000000"},
@@ -510,10 +510,10 @@ def test_top_down_analysis_covers_overview_then_each_section_in_order():
 
 def _measured_page(sections):
     """Render measured sections in page order the way the build does (earlier words passed as `taken`)."""
-    from chromaswarm.build.runtime import _strings
-    from chromaswarm.developer.content import build_copy, copy_for
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import CloneSource, PipelineState
+    from Cliene.build.runtime import _strings
+    from Cliene.developer.content import build_copy, copy_for
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import CloneSource, PipelineState
     p = PipelineState(session_id="s", raw_prompt="Project management for software teams", selected_page="clone",
                       clone=CloneSource(url="https://example.com"))
     copy, words, codes = build_copy(p), {}, {}
@@ -525,8 +525,8 @@ def _measured_page(sections):
 
 
 def test_measured_copy_follows_the_section_role_and_never_repeats_across_the_page():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.build.runtime import _strings
+    from Cliene.agents.planner import Section
+    from Cliene.build.runtime import _strings
 
     def showcase(sid):
         return Section(id=sid, name="F", structure="feature-showcase", content="x",
@@ -555,7 +555,7 @@ def test_measured_copy_follows_the_section_role_and_never_repeats_across_the_pag
 
 
 def test_labels_inside_a_missing_screenshot_go_with_it_and_its_skeleton_is_capped():
-    from chromaswarm.agents.planner import Section
+    from Cliene.agents.planner import Section
     layout = [comp("heading", 100, 40, 700, 80, fs=56, chars=30).model_dump(),
               comp("image", 100, 200, 1240, 800, media="img", radius=12).model_dump(),
               comp("text", 160, 260, 80, 16, fs=12, chars=8).model_dump(),   # the app screenshot's own labels

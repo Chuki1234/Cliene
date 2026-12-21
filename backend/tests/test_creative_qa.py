@@ -5,9 +5,9 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-from chromaswarm.qa import creative_layout
+from Cliene.qa import creative_layout
 
-FIXTURES = Path(__file__).parents[1] / "chromaswarm/qa/fixtures"
+FIXTURES = Path(__file__).parents[1] / "Cliene/qa/fixtures"
 
 
 async def rules_on(name: str, width: int = 1440) -> set[str]:

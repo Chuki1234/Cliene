@@ -1,9 +1,9 @@
 """The shop's cart is kept across pages (developer/cart.py)."""
 
-from chromaswarm.agents.planner import Section
-from chromaswarm.developer.content import Item, build_copy
-from chromaswarm.developer.nextjs import render_section, scaffold
-from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+from Cliene.agents.planner import Section
+from Cliene.developer.content import Item, build_copy
+from Cliene.developer.nextjs import render_section, scaffold
+from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
 
 
 def state(domain=Domain.ECOMMERCE, routes=None, **kw) -> PipelineState:
@@ -24,7 +24,7 @@ def test_cart_route_appears_only_once_the_cart_page_is_built():
 
 def test_the_app_ships_the_cart_store():
     from tests.test_surfaces import spec_for
-    from chromaswarm.engines.presets import Surface
+    from Cliene.engines.presets import Surface
     files = {f.path: f.content for f in scaffold("Mây", spec_for(Surface.FLAT))}
     cart = files["components/Cart.tsx"]
     assert "localStorage" in cart and "useSyncExternalStore" in cart and "export function addToCart" in cart

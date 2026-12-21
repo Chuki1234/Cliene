@@ -7,7 +7,7 @@ import json
 import httpx
 import pytest
 
-from chromaswarm.developer import publish
+from Cliene.developer import publish
 
 
 def app(tmp_path):
@@ -92,7 +92,8 @@ def test_github_never_overwrites_a_repo_it_did_not_make(tmp_path):
     async def ok(*a):
         pushed.append(a)
 
-    asyncio.run(publish.github(app(tmp_path), "Shop", env={"GITHUB_TOKEN": "g"}, client=gh(publish.DESCRIPTION), git=ok))
+    for description in (publish.DESCRIPTION, "Trang dựng bằng ChromaSwarm"):
+        asyncio.run(publish.github(app(tmp_path), "Shop", env={"GITHUB_TOKEN": "g"}, client=gh(description), git=ok))
     assert pushed  # our own earlier export is updated
 
 
@@ -102,7 +103,7 @@ def test_git_push_keeps_the_token_out_of_the_remote(tmp_path):
     asyncio.run(publish.push_with_git(app(tmp_path), str(bare), "secret-token", "main"))
     log = asyncio.run(_git("--git-dir", str(bare), "log", "--format=%s", "main"))
     files = asyncio.run(_git("--git-dir", str(bare), "ls-tree", "-r", "--name-only", "main"))
-    assert "ChromaSwarm" in log and ".env.local" not in files and "app/page.tsx" in files
+    assert "Cliene" in log and ".env.local" not in files and "app/page.tsx" in files
     assert "secret-token" not in (bare / "config").read_text()
 
 

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from chromaswarm.qa import creative_suite as suite
+from Cliene.qa import creative_suite as suite
 
 GOOD = """<!doctype html><html lang="vi"><head><style>
 body{margin:0;font:18px/1.5 sans-serif} section{width:100%} p{max-width:60ch}
@@ -132,8 +132,8 @@ def test_a_card_photo_must_show_what_the_card_says():
 
 def test_every_page_of_every_kind_of_site_is_in_the_suite():
     """The first pages plus `pages` cover each sitemap page once at least (23 pages, 5 kinds of site)."""
-    from chromaswarm.agents.consultant import SITEMAPS
-    from chromaswarm.state_machine.pipeline_state import Domain
+    from Cliene.agents.consultant import SITEMAPS
+    from Cliene.state_machine.pipeline_state import Domain
     covered: dict[str, set[str]] = {}
     for c in suite.load():
         dom = c["answers"]["domain"]

@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from chromaswarm.clone.browser import launch_chromium
+from Cliene.clone.browser import launch_chromium
 
 
 def test_clone_uses_regular_chromium_and_keeps_launch_options(monkeypatch):
@@ -24,7 +24,7 @@ def test_clone_uses_regular_chromium_and_keeps_launch_options(monkeypatch):
 
 def test_native_browser_records_the_actual_canvas_renderer(tmp_path,monkeypatch):
     from playwright.async_api import async_playwright
-    from chromaswarm.clone.experience_audit import HOOK,FACTS
+    from Cliene.clone.experience_audit import HOOK,FACTS
     monkeypatch.delenv('CHROMASWARM_CLONE_BROWSER_CHANNEL',raising=False)
     async def run():
         async with async_playwright()as pw:
@@ -41,7 +41,7 @@ def test_native_browser_records_the_actual_canvas_renderer(tmp_path,monkeypatch)
 
 
 def test_shared_runtime_keeps_creative_launch_and_uses_native_clone_checker(tmp_path,monkeypatch):
-    from chromaswarm.build.runtime import LocalBuildRuntime
+    from Cliene.build.runtime import LocalBuildRuntime
     calls=[]
     async def launch(**options):
         calls.append(options);return SimpleNamespace(version='test')
@@ -57,7 +57,7 @@ def test_shared_runtime_keeps_creative_launch_and_uses_native_clone_checker(tmp_
 def test_reopened_saved_clone_restores_its_browser_mode_without_rewriting_app(tmp_path,monkeypatch):
     import json
     from unittest.mock import AsyncMock
-    from chromaswarm.build.runtime import LocalBuildRuntime
+    from Cliene.build.runtime import LocalBuildRuntime
     runtime=LocalBuildRuntime(tmp_path,headed=False);s=runtime._s('saved')
     root=s.workspace.root;(root/'public/reference').mkdir(parents=True)
     (root/'package.json').write_text('{}')
@@ -76,7 +76,7 @@ def test_reopened_saved_clone_restores_its_browser_mode_without_rewriting_app(tm
 def test_continuous_source_network_does_not_replace_document_or_error_gates(tmp_path):
     from unittest.mock import AsyncMock
     from playwright.async_api import TimeoutError as PlaywrightTimeout,Error
-    from chromaswarm.build.runtime import LocalBuildRuntime
+    from Cliene.build.runtime import LocalBuildRuntime
     runtime=LocalBuildRuntime(tmp_path,headed=False);s=runtime._s('streaming')
     s.source_snapshot=True
     s.page=SimpleNamespace(wait_for_load_state=AsyncMock(side_effect=PlaywrightTimeout('still streaming')))

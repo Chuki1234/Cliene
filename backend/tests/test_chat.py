@@ -4,10 +4,10 @@ import asyncio
 
 from fastapi.testclient import TestClient
 
-from chromaswarm.agents.chat import ChatTurn, LLMChat, RuleChat, guard
-from chromaswarm.agents.llm import LLMError
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Step
+from Cliene.agents.chat import ChatTurn, LLMChat, RuleChat, guard
+from Cliene.agents.llm import LLMError
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Step
 
 APPROVAL = {"step": "B7", "kind": "approval", "options": []}
 THEME = {"step": "B3", "kind": "choice", "key": "theme", "options": [
@@ -90,7 +90,7 @@ def test_revise_changes_an_earlier_pillar_and_keeps_the_pending_question(tmp_pat
 
 
 def test_ws_chat_message_answers_the_pending_question():
-    from chromaswarm.main import app
+    from Cliene.main import app
 
     with TestClient(app).websocket_connect("/ws/session/chat-ws") as ws:
         assert ws.receive_json()["question"]["key"] == "mode"
@@ -103,7 +103,7 @@ def test_ws_chat_message_answers_the_pending_question():
 
 
 def test_structured_model_answer_falls_back_to_the_users_words():
-    from chromaswarm.agents.chat import ChatTurn, guard
+    from Cliene.agents.chat import ChatTurn, guard
     q = {"step": "B3", "kind": "choice", "key": "color",
          "options": [{"value": "light", "label": "Sáng"}, {"value": "warm-paper", "label": "Kem"}]}
     turn = ChatTurn(intent="answer", answer={"mode": "warm-paper", "hex": "#5b6b2f"})

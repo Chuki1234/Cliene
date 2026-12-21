@@ -2,10 +2,11 @@ import asyncio
 import functools
 import json
 import threading
+from pathlib import Path
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 
-from chromaswarm.clone.experience_audit import audit_urls,checkpoints,compare,navigation_targets
-from chromaswarm.clone.reference_page import public_preferences,preference_script
+from Cliene.clone.experience_audit import audit_urls,checkpoints,compare,navigation_targets
+from Cliene.clone.reference_page import public_preferences,preference_script
 
 
 def test_public_experience_is_recomposed_without_authentication_storage():
@@ -64,7 +65,8 @@ const g=document.querySelector('canvas').getContext('2d');function draw(){g.clea
 </script>'''
 
 
-def test_native_capture_compares_scroll_and_clicks_without_submitting_forms(tmp_path):
+def test_native_capture_compares_scroll_and_clicks_without_submitting_forms(tmp_path,monkeypatch):
+    monkeypatch.chdir(tmp_path)
     (tmp_path/'source.html').write_text(SITE)
     (tmp_path/'built.html').write_text(SITE.replace("b.setAttribute('aria-expanded',b.getAttribute('aria-expanded')==='true'?'false':'true')","void 0"))
     requested=[]
@@ -75,7 +77,7 @@ def test_native_capture_compares_scroll_and_clicks_without_submitting_forms(tmp_
     threading.Thread(target=server.serve_forever,daemon=True).start()
     base=f'http://127.0.0.1:{server.server_port}'
     try:
-        result=asyncio.run(audit_urls(base+'/source.html',base+'/built.html',tmp_path/'evidence',
+        result=asyncio.run(audit_urls(base+'/source.html',base+'/built.html',Path('evidence'),
                         points=[0,120,300],viewport=(320,240),control_budget=3,page_budget=50))
     finally:server.shutdown();server.server_close()
     assert len(result['source']['frames'])==3 and len(result['built']['frames'])==3,result
@@ -84,6 +86,8 @@ def test_native_capture_compares_scroll_and_clicks_without_submitting_forms(tmp_
     assert not any('/forbidden'in p for p in requested)
     assert (tmp_path/'evidence/index.html').is_file()
     assert json.loads((tmp_path/'evidence/EXPERIENCE.json').read_text())['status']=='failed'
+    assert result['source']['video'].startswith('video/')
+    assert (tmp_path/'evidence/source'/result['source']['video']).is_file()
 
 
 def test_real_anchor_navigation_detects_an_inert_clone_link(tmp_path):
@@ -107,7 +111,7 @@ def test_real_anchor_navigation_detects_an_inert_clone_link(tmp_path):
 def test_discovered_assets_go_back_through_build_and_qa_gates(tmp_path):
     from tests.test_build import FakeBuild
     from tests.test_clone import fake_reader,drive
-    from chromaswarm.state_machine.graph import Deps,PipelineRunner
+    from Cliene.state_machine.graph import Deps,PipelineRunner
     class NativeBuild(FakeBuild):
         def __init__(self):super().__init__();self.native_calls=0
         async def native_experience(self,*args,**kwargs):
@@ -126,7 +130,7 @@ def test_discovered_assets_go_back_through_build_and_qa_gates(tmp_path):
 
 def test_native_failure_blocks_otherwise_exact_clone_verdict():
     from types import SimpleNamespace
-    from chromaswarm.clone.verdict import judge
+    from Cliene.clone.verdict import judge
     clone=SimpleNamespace(sketch={},inspection=None,motion_report={},visual_motion=None,
                           native_experience={'status':'failed'})
     p=SimpleNamespace(clone=clone,qa_passed=True,qa_failures=[],clone_compare={},clone_fidelity=100)
@@ -135,7 +139,7 @@ def test_native_failure_blocks_otherwise_exact_clone_verdict():
 
 def test_experience_artifact_endpoint_does_not_expose_workspace_files(tmp_path,monkeypatch):
     from fastapi.testclient import TestClient
-    from chromaswarm import main
+    from Cliene import main
     monkeypatch.setattr(main,'WORKSPACES',tmp_path)
     evidence=tmp_path/'s-test/artifacts/experience/round-0/source'
     evidence.mkdir(parents=True);(evidence/'000.jpg').write_bytes(b'public-frame')

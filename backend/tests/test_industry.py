@@ -2,9 +2,9 @@
 
 import pytest
 
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.copywriter import facts_for, validate
-from chromaswarm.developer.industry import (
+from Cliene.developer.content import build_copy
+from Cliene.developer.copywriter import facts_for, validate
+from Cliene.developer.industry import (
     BAKERY,
     BEAUTY,
     CAFE,
@@ -24,9 +24,9 @@ from chromaswarm.developer.industry import (
     detect,
     stray,
 )
-from chromaswarm.developer.real_content import fields
-from chromaswarm.qa.ai_tells import copy_tells
-from chromaswarm.state_machine.pipeline_state import Domain, Pillars, PipelineState
+from Cliene.developer.real_content import fields
+from Cliene.qa.ai_tells import copy_tells
+from Cliene.state_machine.pipeline_state import Domain, Pillars, PipelineState
 
 E, B = Domain.ECOMMERCE, Domain.BOOKING
 
@@ -112,7 +112,7 @@ def test_copywriter_sends_back_a_field_written_for_another_industry():
 
 
 def test_a_software_page_shows_its_own_records_and_a_screen_per_row():
-    from chromaswarm.developer.creative_sections import screen_props
+    from Cliene.developer.creative_sections import screen_props
     copy = build_copy(state("Phần mềm Sổ Nhanh giúp quán nhỏ quản lý đơn hàng và kho trên điện thoại", Domain.SAAS))
     assert copy.preview_nav[:2] == ["Đơn hàng", "Kho"] and "Đơn" in copy.preview_rows[0][0]
     screens = screen_props(copy)[:3]  # the story rows take the first three; the feature list may use the rest
@@ -122,9 +122,9 @@ def test_a_software_page_shows_its_own_records_and_a_screen_per_row():
 
 
 def test_a_software_feature_list_shows_each_features_own_screen_never_a_stock_photo():
-    from chromaswarm.agents.planner import BRIEF_SECTIONS
-    from chromaswarm.developer.creative_sections import feature_screens
-    from chromaswarm.developer.nextjs import BY_STRUCTURE
+    from Cliene.agents.planner import BRIEF_SECTIONS
+    from Cliene.developer.creative_sections import feature_screens
+    from Cliene.developer.nextjs import BY_STRUCTURE
     copy = build_copy(PipelineState(session_id="f", raw_prompt="Phần mềm Sổ Nhanh quản lý đơn hàng và kho",
                                     domain=Domain.SAAS, selected_page="landing", mode="creative"))
     shown = {sc["title"]: sc["rows"][0]["name"] for sc in feature_screens(copy, [i.name for i in copy.cards])}
@@ -140,7 +140,7 @@ def test_a_software_feature_list_shows_each_features_own_screen_never_a_stock_ph
 
 def test_a_feature_list_never_draws_a_screen_the_page_already_shows_whole():
     """Story rows show the first screens whole, the hero the overview: a feature on one of those gets the list view."""
-    from chromaswarm.developer.creative_sections import feature_screens, screen_props
+    from Cliene.developer.creative_sections import feature_screens, screen_props
     copy = build_copy(PipelineState(session_id="g", raw_prompt="Phần mềm Sổ Nhanh quản lý đơn hàng và kho",
                                     domain=Domain.SAAS, selected_page="landing", mode="creative"))
     story = [sc["title"] for sc in screen_props(copy)[:min(3, len(copy.story))]]
@@ -155,14 +155,14 @@ def test_a_feature_list_never_draws_a_screen_the_page_already_shows_whole():
 
 def test_a_tooth_mark_needs_the_word_rang_beside_a_dental_word():
     """"t-rang" … "chụp sản p-ham" once drew a tooth for a wedding photo studio."""
-    from chromaswarm.developer.icons import mark_for
+    from Cliene.developer.icons import mark_for
     assert mark_for("Trang portfolio cho studio chụp ảnh cưới Khoảnh Khắc, Chụp sản phẩm") == "camera"
     assert mark_for("phòng khám răng hàm mặt") == mark_for("chăm sóc răng miệng") == "tooth"
     assert mark_for("cà phê rang xay") == "bean"
 
 
 def test_a_photo_studio_shows_photographs_each_package_its_own():
-    from chromaswarm.developer import photos as ph
+    from Cliene.developer import photos as ph
     text = "Trang portfolio cho studio chụp ảnh cưới tên Khoảnh Khắc"
     topic = ph.topic_of(text, Domain.PORTFOLIO)
     assert topic == "photography" and ph.topic_of("portfolio thiết kế đồ họa", Domain.PORTFOLIO) == "studio"
@@ -173,9 +173,9 @@ def test_a_photo_studio_shows_photographs_each_package_its_own():
 
 
 def test_category_tiles_never_show_a_product_cards_photo():
-    from chromaswarm.agents.planner import BRIEF_SECTIONS
-    from chromaswarm.developer.creative_sections import category_icons
-    from chromaswarm.developer.nextjs import BY_STRUCTURE
+    from Cliene.agents.planner import BRIEF_SECTIONS
+    from Cliene.developer.creative_sections import category_icons
+    from Cliene.developer.nextjs import BY_STRUCTURE
     copy = build_copy(PipelineState(session_id="c", raw_prompt="Web cho tiệm bánh ngọt tên Bánh Nhà Mây, bán bánh kem và bánh mì",
                                     domain=Domain.ECOMMERCE, selected_page="home", mode="creative"))
     sec = BRIEF_SECTIONS["categories"]
@@ -188,7 +188,7 @@ def test_category_tiles_never_show_a_product_cards_photo():
 
 
 def test_a_category_photo_shows_what_the_category_says_or_the_row_is_drawn():
-    from chromaswarm.developer.creative_sections import category_photos
+    from Cliene.developer.creative_sections import category_photos
     cdn = "https://images.unsplash.com/"
     family, headphones, wedding = (cdn + p + "?q" for p in ("photo-1511895426328-dc8714191300", "photo-1505740420928-5e560c06d30e",
                                                             "photo-1519741497674-611481863552"))
@@ -200,8 +200,8 @@ def test_a_category_photo_shows_what_the_category_says_or_the_row_is_drawn():
 def test_shop_pages_keep_heading_levels_and_say_which_photo_is_shown():
     """Catalog: the cards' names follow the h1 as h2 (no h1 → h3). PDP: each thumbnail says whether it is the
     photo shown (aria-pressed), and the price is not a paragraph in the heading font."""
-    from chromaswarm.agents.planner import BLUEPRINTS
-    from chromaswarm.developer.nextjs import BY_ID, BY_STRUCTURE
+    from Cliene.agents.planner import BLUEPRINTS
+    from Cliene.developer.nextjs import BY_ID, BY_STRUCTURE
     copy = build_copy(PipelineState(session_id="s", raw_prompt="Cửa hàng nội thất Mộc Gia bán bàn ghế gỗ",
                                     domain=Domain.ECOMMERCE, selected_page="catalog", mode="creative"))
     grid_sec = next(s for s in BLUEPRINTS["catalog"] if s.structure == "sidebar-grid-4")
@@ -214,7 +214,7 @@ def test_shop_pages_keep_heading_levels_and_say_which_photo_is_shown():
 
 
 def test_a_web_address_used_as_the_name_keeps_its_ending_and_no_form_example_is_another_trade():
-    from chromaswarm.developer.creative_copy import named_brand
+    from Cliene.developer.creative_copy import named_brand
     assert named_brand("Web bán Gundam GunplaVN.net") == "GunplaVN.net"
     assert named_brand("phần mềm StockPilot cho kho") == "StockPilot"
     neutral = {f.key: f.placeholder for f in fields(Domain.ECOMMERCE)}
@@ -225,8 +225,8 @@ def test_a_shop_outside_food_never_speaks_of_dishes():
     """'món' is a food word: a Gundam shop (no industry pack) gets neutral words in its list, buttons and closing
     line; a food shop keeps its own."""
     import re
-    from chromaswarm.agents.planner import BLUEPRINTS
-    from chromaswarm.developer.nextjs import BY_STRUCTURE
+    from Cliene.agents.planner import BLUEPRINTS
+    from Cliene.developer.nextjs import BY_STRUCTURE
     def page(prompt):
         st = PipelineState(session_id="m", raw_prompt=prompt, domain=Domain.ECOMMERCE, selected_page="landing", mode="creative")
         copy = build_copy(st)
@@ -237,8 +237,8 @@ def test_a_shop_outside_food_never_speaks_of_dishes():
 
 
 def test_app_pages_have_one_h1_a_reason_for_every_disabled_slot_and_a_gallery_of_fresh_photos():
-    from chromaswarm.agents.planner import BLUEPRINTS
-    from chromaswarm.developer.nextjs import BY_ID, BY_STRUCTURE
+    from Cliene.agents.planner import BLUEPRINTS
+    from Cliene.developer.nextjs import BY_ID, BY_STRUCTURE
 
     def code(domain, page, structure=None, sid=None, prompt="Spa Lá Trà đặt lịch gội đầu dưỡng sinh"):
         copy = build_copy(PipelineState(session_id="a", raw_prompt=prompt, domain=domain, selected_page=page, mode="creative"))
@@ -263,9 +263,9 @@ def test_app_pages_have_one_h1_a_reason_for_every_disabled_slot_and_a_gallery_of
 def test_form_pages_may_shrink_to_a_phone_and_no_class_is_shared_with_a_table_button():
     """A text field's default width must not widen a one-column form past a 320px phone; the catalog's sort box does
     not reuse the table's `.sort` button class (it made the label look clickable)."""
-    from chromaswarm.developer import app_pages
-    from chromaswarm.developer.creative_sections import _title_count
-    from chromaswarm.agents.planner import BLUEPRINTS
+    from Cliene.developer import app_pages
+    from Cliene.developer.creative_sections import _title_count
+    from Cliene.agents.planner import BLUEPRINTS
     css = app_pages.CSS if hasattr(app_pages, "CSS") else open(app_pages.__file__, encoding="utf-8").read()
     assert ".split > .checkout, .split > .stack { min-width: 0; }" in css
     assert "grid-template-columns: 112px minmax(0, 1fr)" in css and ".cart-line .product-meta { flex-wrap: wrap" in css

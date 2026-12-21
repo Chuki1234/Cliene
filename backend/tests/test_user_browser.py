@@ -21,12 +21,12 @@ from types import SimpleNamespace
 import pytest
 from playwright.async_api import async_playwright
 
-from chromaswarm import frame
-from chromaswarm.agents.planner import Section
-from chromaswarm.build.runtime import LocalBuildRuntime
-from chromaswarm.clone.motion_check import inspect_motion, summary
-from chromaswarm.playwright_engine import user_browser as tabs
-from chromaswarm.playwright_engine.swarm import SwarmOverlay
+from Cliene import frame
+from Cliene.agents.planner import Section
+from Cliene.build.runtime import LocalBuildRuntime
+from Cliene.clone.motion_check import inspect_motion, summary
+from Cliene.playwright_engine import user_browser as tabs
+from Cliene.playwright_engine.swarm import SwarmOverlay
 
 PAGE = """<!doctype html><meta charset=utf-8><title>Trang thử</title>
 <style>body{margin:0;font:16px sans-serif} #b{position:absolute;left:1280px;top:820px;width:120px;height:48px}
@@ -59,13 +59,15 @@ def site():
 
 
 @contextlib.asynccontextmanager
-async def users_chrome(monkeypatch):
-    """Yields `observe()`: the user's own view of their browser (a second DevTools client)."""
+async def users_chrome(monkeypatch, companion: bool = False):
+    """Yields `observe()`: the user's own view of their browser (a second DevTools client). `companion`: the user
+    installed the Cliene Companion extension."""
     async with async_playwright() as pw:
         profile = tempfile.mkdtemp()
+        extension = [f"--disable-extensions-except={tabs.EXTENSION_DIR}", f"--load-extension={tabs.EXTENSION_DIR}"] if companion else []
         proc = subprocess.Popen(
             [pw.chromium.executable_path, "--headless=new", "--remote-debugging-port=0", f"--user-data-dir={profile}",
-             "--no-first-run", "--no-default-browser-check", "--window-size=900,640", "about:blank"],
+             "--no-first-run", "--no-default-browser-check", "--window-size=900,640", *extension, "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             port_file = Path(profile, "DevToolsActivePort")
@@ -160,9 +162,11 @@ def test_no_browser_to_reach_is_reported_not_raised(monkeypatch):
     async def run():
         monkeypatch.setenv("CHROMASWARM_BROWSER", "ws://127.0.0.1:9/devtools/browser")
         assert await tabs.user_browser.open_tab() is None
-        assert "chrome://inspect" in tabs.user_browser.note()
+        assert "chrome://inspect" in tabs.user_browser.note() and "chạy ẩn" in tabs.user_browser.note()
+        assert not tabs.own_window(True)  # no tab: the work runs hidden, no window of Cliene's own pops up
         monkeypatch.setenv("CHROMASWARM_BROWSER", "window")
         assert await tabs.user_browser.open_tab() is None and not tabs.hint()
+        assert tabs.own_window(True) and not tabs.own_window(False)  # only when the user asks for it
 
     asyncio.run(run())
     tabs.user_browser.problem = ""
@@ -286,8 +290,93 @@ def test_the_build_page_is_a_tab_reopened_if_closed_and_handed_back(monkeypatch,
     asyncio.run(run())
 
 
-def test_chromas_own_window_follows_its_size_like_a_tab(monkeypatch, site, tmp_path):
-    """When the user's browser cannot be reached, Chroma's own window has no fixed viewport either: maximising or
+def test_cliene_tabs_share_one_cliene_tab_group_and_a_tab_dragged_into_it_is_not_driven(monkeypatch, site):
+    async def run():
+        async with users_chrome(monkeypatch, companion=True) as observe:
+            _, theirs = await observe()
+            user_tab = theirs.pages[0]
+            await user_tab.goto(site)
+
+            first = await tabs.user_browser.open_tab()
+            assert first is not None and tabs.user_browser.grouped is True
+            assert first.url == "about:blank"  # handed over empty, as a new tab is
+            await first.goto(site + "a")
+            second = await tabs.user_browser.open_tab()
+            await second.goto(site + "b")
+
+            # what the window shows: one group named Cliene holding Cliene's two tabs, never the user's
+            probe = await theirs.new_page()
+            await probe.goto(tabs.GROUP_URL)
+            await probe.wait_for_function("() => document.documentElement.dataset.group")
+            # (the extension has no "tabs" permission: it cannot see addresses, so tabs are counted)
+            group = await probe.evaluate("""async () => {
+                const id = Number(document.documentElement.dataset.group);
+                const g = await chrome.tabGroups.get(id);
+                const all = await chrome.tabs.query({});
+                return { id, title: g.title, color: g.color, inside: all.filter(t => t.groupId === id).length,
+                         outside: all.filter(t => t.groupId === -1).length };
+            }""")
+            assert group["title"] == "Cliene" and group["color"] == "purple"
+            assert group["inside"] == 3 and group["outside"] == 1  # Cliene's two tabs + the probe; the user's tab stays out
+            assert len(await probe.evaluate("chrome.tabGroups.query({})")) == 1  # one group, reused
+
+            # the user drags their own tab into the group: it is still theirs, Cliene never drives it
+            await probe.evaluate("""async id => { const [t] = (await chrome.tabs.query({})).filter(t => t.groupId === -1);
+                                     await chrome.tabs.group({ tabIds: [t.id], groupId: id }); }""", group["id"])
+            assert await probe.evaluate("async () => (await chrome.tabs.query({})).every(t => t.groupId !== -1)")
+            mine = list(tabs.user_browser._open)
+            assert len(mine) == 2 and {p.url for p in mine} == {site + "a", site + "b"}
+            assert not any(tabs.in_tab(p) for p in tabs.user_browser._browser.contexts[0].pages if p.url == site)
+            await probe.close()
+
+    asyncio.run(run())
+
+
+def test_without_the_companion_a_tab_opens_ungrouped_and_the_hint_says_how_to_install_it(monkeypatch, site):
+    async def run():
+        async with users_chrome(monkeypatch) as observe:
+            await observe()
+            page = await tabs.user_browser.open_tab()
+            assert page is not None and tabs.user_browser.grouped is False
+            assert page.url == "about:blank"
+            await page.goto(site)  # still a working Cliene tab
+            assert await page.evaluate("document.title") == "Trang thử"
+            assert "Load unpacked" in tabs.hint(True) and str(tabs.EXTENSION_DIR) in tabs.hint(True)
+
+    asyncio.run(run())
+
+
+def test_a_tab_opened_in_another_window_joins_the_one_cliene_group(monkeypatch, site):
+    async def run():
+        async with users_chrome(monkeypatch, companion=True) as observe:
+            browser, theirs = await observe()
+            first = await tabs.user_browser.open_tab()
+            assert first is not None and tabs.user_browser.grouped is True
+            # the user opens a second window and works there: Chrome puts the next new tab in it
+            cdp = await browser.new_browser_cdp_session()
+            await cdp.send("Target.createTarget", {"url": site, "newWindow": True})
+            second = await tabs.user_browser.open_tab()
+            assert second is not None and tabs.user_browser.grouped is True
+            await second.goto(site + "b")  # still driven after the move to the group's window
+            assert await second.evaluate("document.title") == "Trang thử"
+
+            probe = await theirs.new_page()
+            await probe.goto(tabs.GROUP_URL)
+            await probe.wait_for_function("() => document.documentElement.dataset.group")
+            seen = await probe.evaluate("""async () => {
+                const groups = await chrome.tabGroups.query({ title: "Cliene" });
+                const all = await chrome.tabs.query({});
+                const win = groups[0].windowId;
+                return { groups: groups.length, inside: all.filter(t => t.groupId === groups[0].id).length,
+                         same: all.filter(t => t.groupId === groups[0].id).every(t => t.windowId === win),
+                         windows: new Set(all.map(t => t.windowId)).size };
+            }""")
+            # one group (Cliene's two tabs + the probe), all in one window; the user's second window stays theirs
+            assert seen == {"groups": 1, "inside": 3, "same": True, "windows": 2}
+
+
+def test_cliene_own_window_follows_its_size_like_a_tab(monkeypatch, site, tmp_path):
+    """When the user's browser cannot be reached, Cliene's own window has no fixed viewport either: maximising or
     resizing it reflows the page (no blank band beside a 1440px page). Nothing resizes it; the other widths and
     every number come from hidden pages at the frame, as with a tab."""
     async def run():
@@ -295,7 +384,7 @@ def test_chromas_own_window_follows_its_size_like_a_tab(monkeypatch, site, tmp_p
         runtime = LocalBuildRuntime(tmp_path, headed=True, speed=40, motion=False)
         s = runtime._s("s1")
         s.pw = await async_playwright().start()
-        # stands for the visible window Chroma launches (headless here), its window a size of its own
+        # stands for the visible window Cliene launches (headless here), its window a size of its own
         s.browser = await s.pw.chromium.launch(headless=True, args=["--window-size=900,640"])
         await runtime._open_window(s, "s1", site)
         s.url = site

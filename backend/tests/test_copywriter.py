@@ -2,9 +2,9 @@
 
 import pytest
 
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.copywriter import Copywriter, copy_key, facts_for, validate
-from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+from Cliene.developer.content import build_copy
+from Cliene.developer.copywriter import Copywriter, copy_key, facts_for, validate
+from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
 
 
 def state(**kw) -> PipelineState:

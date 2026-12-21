@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Cliene Companion",
+  "version": "1.1.0",
+  "description": "Keeps the tabs Cliene opens in one tab group of their own, named Cliene.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv4buRXwocv70f6fef1M5aSqqSX1WTrMYx7ryBP6/2/hO1ygjNXHhkg0S8mp4WTW9c2Ll36v2u4tLjmk6D3WLzKplU1muZsLXIuDmQyPtnHWQNw0WnFf4Z+k+SOaLIT8+IXh4YJ62VnDXvr2tVy2XPV0EBm+0trsgbXYuCXvL5qb/uw9xiDgYGiR4OGTZ808MixqsLIQkFNwFPwoPjk20HEVI/4YoIRciMtUUx15fe2qACfr8vL/EOCIFj0b3gsjD1EHNikCeCDxEIWu929frNPIyALIpyWNbQMmYfn4bKZzYwBpM2uplZ3FlsVTPwUMmjAswvz2xCc7OJ//aZOlZ7QIDAQAB",
+  "permissions": ["tabGroups"],
+  "minimum_chrome_version": "89"
+}

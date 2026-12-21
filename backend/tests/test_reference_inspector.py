@@ -4,8 +4,8 @@ import json
 
 from playwright.async_api import async_playwright
 
-from chromaswarm.qa.reference_inspector import CONTEXT_HOOK, PROBE, inspect_page, reconstruction, semantic
-from chromaswarm.playwright_engine.swarm import SwarmOverlay
+from Cliene.qa.reference_inspector import CONTEXT_HOOK, PROBE, inspect_page, reconstruction, semantic
+from Cliene.playwright_engine.swarm import SwarmOverlay
 
 SITE = """<!doctype html><style>
 body{margin:0;font:16px/24px Arial}section{box-sizing:border-box;padding:32px;height:650px}
@@ -26,7 +26,7 @@ BOXES = {"hero":{"top":0,"left":0,"width":900,"height":650},
 def test_tiny_crop_payload_meets_vision_minimum_without_replacing_original_evidence():
     import cv2
     import numpy as np
-    from chromaswarm.qa.reference_inspector import vision_image
+    from Cliene.qa.reference_inspector import vision_image
     original = cv2.imencode('.jpg', np.full((2,16,3), 100, np.uint8))[1].tobytes()
     payload, info = vision_image(original)
     assert cv2.imdecode(np.frombuffer(original,np.uint8),1).shape[:2] == (2,16)
@@ -118,7 +118,7 @@ def test_vision_validation_and_reconstruction_do_not_invent_3d_geometry():
 
 
 def test_graph_runs_master_reference_pass_and_persists_before_build(tmp_path):
-    from chromaswarm.state_machine.graph import Deps, PipelineRunner
+    from Cliene.state_machine.graph import Deps, PipelineRunner
     from tests.test_clone import drive, fake_reader, PROMPT
     calls = []
     async def inspect(url, boxes, out):
@@ -135,8 +135,8 @@ def test_graph_runs_master_reference_pass_and_persists_before_build(tmp_path):
 
 def test_partial_inspection_cannot_be_called_a_successful_clone():
     from tests.test_clone_verdict import _clone
-    from chromaswarm.clone.verdict import judge
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.clone.verdict import judge
+    from Cliene.state_machine.pipeline_state import PipelineState
     p = PipelineState(session_id="s",clone=_clone(),qa_passed=True)
     p.clone.inspection = {"status":"partial","total":10,"visited":9}
     v = judge(p,{"total":1,"passed":1,"pct":100,"sections":[]})
@@ -145,7 +145,7 @@ def test_partial_inspection_cannot_be_called_a_successful_clone():
 
 def test_inspection_endpoint_serves_only_its_report_and_named_crops(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
-    from chromaswarm import main
+    from Cliene import main
     monkeypatch.setattr(main,"WORKSPACES",tmp_path)
     folder=tmp_path/"s-test/artifacts/inspection"
     folder.mkdir(parents=True)
@@ -177,3 +177,33 @@ def test_visible_components_do_not_recenter_the_page_for_every_worker(tmp_path):
     report,count=asyncio.run(run())
     assert report['status']=='complete' and report['visited']>=20
     assert count==0  # all targets fit in one viewport, including the section container
+
+
+def test_master_hits_wrapped_inline_links_and_distinguishes_assistive_from_covered_controls(tmp_path):
+    html='''<!doctype html><style>
+body{margin:0}p{margin:0;width:200px;font:16px/32px monospace}
+#sr{position:absolute;left:10px;top:100px;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+#covered,#cover{position:absolute;left:20px;top:200px;width:100px;height:40px}
+#cover{background:#222}
+</style><section style="height:500px"><p>Long prefix <a id="privacy" href="https://example.test/privacy">Privacy Policy</a></p>
+<button id="sr" aria-label="Rotate model left" onfocus="window.focused=(window.focused||0)+1" onclick="window.clicked=true">Left</button>
+<button id="covered">Covered button</button><div id="cover"></div></section>'''
+    async def run():
+        async with async_playwright()as pw:
+            browser=await pw.chromium.launch()
+            try:
+                page=await browser.new_page(viewport={'width':500,'height':500});await page.set_content(html)
+                bad_center=await page.locator('#privacy').evaluate('''e=>{const r=e.getBoundingClientRect();
+                  const hit=document.elementFromPoint(r.x+r.width/2,r.y+Math.min(r.height/2,20));return hit===e||e.contains(hit)}''')
+                assert not bad_center  # reproduces the old pointer's gap between text lines
+                result=await inspect_page(page,{'hero':{'top':0,'left':0,'width':500,'height':500}},tmp_path)
+                return result,await page.evaluate('({focused:window.focused,clicked:!!window.clicked})')
+            finally:await browser.close()
+    report,events=asyncio.run(run());items=[i for s in report['sections']for i in s['components']]
+    privacy=next(i for i in items if i['name']=='Privacy Policy')
+    assistive=next(i for i in items if i['name']=='Rotate model left')
+    covered=next(i for i in items if i['name']=='Covered button')
+    assert privacy['hovered']and privacy['visit_mode']=='hover'
+    assert assistive['keyboard_focused']and assistive['visit_mode']=='keyboard-focus'
+    assert not covered['visited']and report['status']=='partial'
+    assert events['focused']>=1 and not events['clicked']

@@ -6,16 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from chromaswarm.agents.chat import RuleChat
-from chromaswarm.agents.consultant import RuleBasedConsultant
-from chromaswarm.agents.layout_library import (STYLES, SUGGESTED, explain, layout_changes, layout_options, named_styles,
+from Cliene.agents.chat import RuleChat
+from Cliene.agents.consultant import RuleBasedConsultant
+from Cliene.agents.layout_library import (STYLES, SUGGESTED, explain, layout_changes, layout_options, named_styles,
                                                render_kb, style_in_text)
-from chromaswarm.agents.planner import BLUEPRINTS, BRIEF_SECTIONS, design_inputs, page_sections, render_plan_md
-from chromaswarm.developer.layouts import CSS, layout_css
-from chromaswarm.developer.nextjs import BY_STRUCTURE, scaffold
-from chromaswarm.engines.design_spec import build_design_spec, render_design_md
-from chromaswarm.state_machine.graph import Deps, PipelineRunner, feedback_changes, feedback_notice
-from chromaswarm.state_machine.pipeline_state import Pillars, PipelineState, Step
+from Cliene.agents.planner import BLUEPRINTS, BRIEF_SECTIONS, design_inputs, page_sections, render_plan_md
+from Cliene.developer.layouts import CSS, layout_css
+from Cliene.developer.nextjs import BY_STRUCTURE, scaffold
+from Cliene.engines.design_spec import build_design_spec, render_design_md
+from Cliene.state_machine.graph import Deps, PipelineRunner, feedback_changes, feedback_notice
+from Cliene.state_machine.pipeline_state import Pillars, PipelineState, Step
 
 KB = Path(__file__).resolve().parents[2] / "knowledge-base" / "LAYOUT_LIBRARY.md"
 STYLE_IDS = list(STYLES)
@@ -187,7 +187,7 @@ def test_next_pages_keep_the_style():
 
 
 def test_the_creative_director_keeps_the_opening_of_a_named_style():
-    from chromaswarm.agents.creative_director import CreativeDirector, fallback, validate, variants
+    from Cliene.agents.creative_director import CreativeDirector, fallback, validate, variants
     p = state_for("apple-minimalism", mode="creative")
     hero = next(s for s in page_sections(p) if s.id == "hero")
     assert variants(p, hero) == ["hero-centered"]  # the model may not trade it for another hero
@@ -198,7 +198,7 @@ def test_the_creative_director_keeps_the_opening_of_a_named_style():
 
 
 def test_files_from_the_chat_bar_beat_the_stock_photos_and_the_drawn_interface():
-    from chromaswarm.developer.content import build_copy
+    from Cliene.developer.content import build_copy
     p = state_for("linear-style", attachments=[
         {"id": "a", "name": "man-hinh.png", "filename": "a.png", "kind": "image"},
         {"id": "b", "name": "logo.svg", "filename": "b.svg", "kind": "logo"}])
@@ -211,9 +211,9 @@ def test_files_from_the_chat_bar_beat_the_stock_photos_and_the_drawn_interface()
 def test_studio_minimal_two_tone_lead_and_the_big_name_at_the_bottom():
     """Style 41: the lead's first clause is the dark point, the footer ends on the brand name drawn by CSS
     (no text node, so QA's type-size count and screen readers skip it); both only on Creative pages."""
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.agents.planner import Section
     p = state_for("studio-minimal")
     assert p.pillars.layout_style == "studio-minimal" and style_in_text("làm theo kiểu studio minimal") == "studio-minimal"
     copy = build_copy(p)
@@ -231,9 +231,9 @@ def test_studio_minimal_two_tone_lead_and_the_big_name_at_the_bottom():
 
 
 def test_studio_minimal_lists_the_work_by_name_and_frames_the_interface():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
     home = state_for("studio-minimal", page="home")
     assert [s.structure for s in page_sections(home) if s.id == "bestsellers"] == ["work-list"]
     land = state_for("studio-minimal")
@@ -252,12 +252,12 @@ def test_studio_minimal_lists_the_work_by_name_and_frames_the_interface():
 
 
 def test_a_worded_figure_drops_the_row_one_size_and_labels_start_level():
-    from chromaswarm.developer.layouts import layout_css
-    from chromaswarm.developer.nextjs import BY_STRUCTURE
+    from Cliene.developer.layouts import layout_css
+    from Cliene.developer.nextjs import BY_STRUCTURE
     _metrics = BY_STRUCTURE["inline-metrics"]  # the Creative wrapper (creative_sections) over the shared template
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.state_machine.pipeline_state import Domain, PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.state_machine.pipeline_state import Domain, PipelineState
     s = Section(id="facts", name="Facts", structure="metrics-row", content="", interactive=[])
     base = build_copy(PipelineState(session_id="w", raw_prompt="phần mềm Sổ", domain=Domain.SAAS, selected_page="landing"))
     words = base.model_copy(update={"mark": "initial", "facts": [("14 ngày", "dùng thử"), ("Trên điện thoại", "không cần máy tính")]})

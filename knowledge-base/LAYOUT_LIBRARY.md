@@ -1,8 +1,8 @@
 # Kho 41 kiểu bố cục (Creative)
 
-> File này được tạo từ `backend/chromaswarm/agents/layout_library.py` (một nguồn duy nhất). Sửa ở đó rồi chạy
-> `cd backend && uv run python -m chromaswarm.agents.layout_library > ../knowledge-base/LAYOUT_LIBRARY.md`.
-> Mỗi kiểu là quy luật bố cục chung, dựng bằng token và thành phần của ChromaSwarm; không sao chép giao diện
+> File này được tạo từ `backend/Cliene/agents/layout_library.py` (một nguồn duy nhất). Sửa ở đó rồi chạy
+> `cd backend && uv run python -m Cliene.agents.layout_library > ../knowledge-base/LAYOUT_LIBRARY.md`.
+> Mỗi kiểu là quy luật bố cục chung, dựng bằng token và thành phần của Cliene; không sao chép giao diện
 > của sản phẩm nào (tên như Linear, Notion, Apple chỉ để gọi phong cách).
 
 Cách dùng: người dùng gọi tên kiểu (lời đầu tiên, câu hỏi bố cục ở B3, góp ý ở B7/B12) hoặc chọn từ gợi ý.

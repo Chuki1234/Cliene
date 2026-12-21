@@ -17,7 +17,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   where its scope fits (landing pages/redesigns), rather than applying marketing-page
   rules indiscriminately to this workflow UI.
 - These conventions apply equally to Creative and Clone. Prefer shared components
-  over separate implementations per mode. Keep Chroma's tokens and Lucide icons.
+  over separate implementations per mode. Keep Cliene's tokens and Lucide icons.
 - Use the user's supplied screenshots as the primary reference when provided.
   Document component structure and meaningful visual/interaction choices in
   `../docs/07_STUDIO_UI.md`. Verify responsive layout and keyboard behavior in a browser.

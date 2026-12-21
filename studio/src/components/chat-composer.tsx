@@ -5,6 +5,7 @@ import { ArrowUp, LoaderCircle, Paperclip } from "lucide-react";
 import type { AttachmentTools } from "@/components/attachments";
 import { AttachmentFeedback, AttachmentList, ComposerMenu, WebSearchPill, type WebSearchMode } from "@/components/chat-attachments";
 import { Button } from "@/components/ui/button";
+import { Tip } from "@/components/ui/tooltip";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -25,7 +26,7 @@ const MAX_HEIGHT = 200;
  *  that opens into two (field on top, tools below) once the text needs a second line, and closes again
  *  when the field is emptied. Attached files sit above, inside the same frame. */
 export function ChatComposer({ value, onChange, onSubmit, disabled, busy, placeholder,
-  attachments, label = "Nhắn cho Chroma", submitLabel = "Gửi", allowAttachmentOnly = true, inputMode = "text", search }: Props) {
+  attachments, label = "Nhắn cho Cliene", submitLabel = "Gửi", allowAttachmentOnly = true, inputMode = "text", search }: Props) {
   const searching = !!search?.on;
   const id = useId();
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -78,11 +79,13 @@ export function ChatComposer({ value, onChange, onSubmit, disabled, busy, placeh
           data-swarm-id={inputMode === "url" ? "clone-url" : "chat-input"} data-swarm-role="input"
           className={cn("row-start-2 min-h-11 max-h-[200px] w-full resize-none overflow-y-auto rounded-none border-0 bg-transparent py-2.5 text-base leading-6 shadow-none placeholder:truncate focus-visible:ring-0 md:text-base",
             expanded ? "col-span-full px-3" : "col-start-3 px-2")} />
-        <Button size="icon" type="submit" disabled={!ready} aria-label={submitLabel} title={submitLabel}
+        <Tip label={submitLabel}>
+        <Button size="icon" type="submit" disabled={!ready} aria-label={submitLabel}
           data-swarm-id={inputMode === "url" ? "clone-submit" : "chat-send"} data-swarm-role="button"
           className={cn("col-start-4 shrink-0 rounded-full hover:bg-accent-hover active:scale-95 disabled:bg-surface disabled:text-fg-3 [&_svg]:size-5", row)}>
           {busy ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <ArrowUp className="size-5" strokeWidth={2} aria-hidden />}
         </Button>
+        </Tip>
         {dragging && <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-2 rounded-[32px] border-2 border-dashed border-accent bg-accent-soft/95 text-sm font-medium text-accent">
           <Paperclip className="size-5" aria-hidden />Thả file để đính kèm
         </div>}

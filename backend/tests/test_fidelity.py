@@ -3,8 +3,8 @@
 import asyncio
 from pathlib import Path
 
-from chromaswarm.clone.fidelity import SectionShape, Snapshot, align, colour_similarity, score, snapshot_url
-from chromaswarm.engines.style_dna import ColorShare, StyleDNA
+from Cliene.clone.fidelity import SectionShape, Snapshot, align, colour_similarity, score, snapshot_url
+from Cliene.engines.style_dna import ColorShare, StyleDNA
 
 
 def dna(surface="#ffffff", text="#111111", accent="#eb3f02", base=16.0) -> StyleDNA:
@@ -68,7 +68,7 @@ def test_align_keeps_page_order():
     assert [m.match for m in align(a, b)] == ["exact", "missing", "exact"]
 
 
-DEMO = (Path(__file__).parents[1] / "chromaswarm/playwright_engine/fixtures/demo_landing.html").resolve().as_uri()
+DEMO = (Path(__file__).parents[1] / "Cliene/playwright_engine/fixtures/demo_landing.html").resolve().as_uri()
 
 
 def test_a_page_read_against_itself_scores_100():

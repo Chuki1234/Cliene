@@ -7,13 +7,13 @@ import zlib
 import pytest
 from fastapi.testclient import TestClient
 
-from chromaswarm.developer import uploads
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.nextjs import render_section
-from chromaswarm.agents.planner import NAV
-from chromaswarm.state_machine.graph import PipelineRunner
-from chromaswarm.state_machine.graph import Deps
-from chromaswarm.state_machine.pipeline_state import Asset, Domain, Pillars, PipelineState, Step
+from Cliene.developer import uploads
+from Cliene.developer.content import build_copy
+from Cliene.developer.nextjs import render_section
+from Cliene.agents.planner import NAV
+from Cliene.state_machine.graph import PipelineRunner
+from Cliene.state_machine.graph import Deps
+from Cliene.state_machine.pipeline_state import Asset, Domain, Pillars, PipelineState, Step
 
 
 def png(w: int = 1200, h: int = 800) -> bytes:
@@ -73,7 +73,7 @@ def test_own_photos_and_logo_replace_stock_on_the_page(tmp_path):
 
 
 def test_upload_api_stores_and_serves_the_file(tmp_path, monkeypatch):
-    from chromaswarm import main
+    from Cliene import main
     monkeypatch.setattr(main, "WORKSPACES", tmp_path)
     client = TestClient(main.app)
     r = client.post("/sessions/s-up/uploads", data={"kind": "product-image"}, files={"file": ("a.png", png(), "image/png")})

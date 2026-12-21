@@ -2,10 +2,10 @@
 
 import pytest
 
-from chromaswarm.developer import icons
-from chromaswarm.developer.copywriter import says_what
-from chromaswarm.developer.photos import HEROES, SUBJECTS, TOPICS, item_photos, topic_ids
-from chromaswarm.developer.site import icon_svg
+from Cliene.developer import icons
+from Cliene.developer.copywriter import says_what
+from Cliene.developer.photos import HEROES, SUBJECTS, TOPICS, item_photos, topic_ids
+from Cliene.developer.site import icon_svg
 
 
 @pytest.mark.parametrize(("text", "mark"), [("Bán cà phê rang", "bean"), ("phòng khám răng", "tooth"), ("tiệm bánh mì", "bread"), ("shop hoa tươi", "flower")])
@@ -54,27 +54,27 @@ def test_headline_must_name_what_is_sold() -> None:
 def test_photo_bot_uses_only_what_the_look_approves() -> None:
     from types import SimpleNamespace
 
-    from chromaswarm.developer.photo_bot import PhotoBot
+    from Cliene.developer.photo_bot import PhotoBot
     bot = PhotoBot.__new__(PhotoBot)
     bot.text = SimpleNamespace(complete_json=lambda *a, **k: {"queries": {"A": "a", "B": "b"}})
     bot.vision = SimpleNamespace(complete_json=lambda *a, **k: {"picks": {"A": 1, "B": 1}})  # B claims A's photo
     bot.search = lambda q: [{"url": f"https://x/{q[0]}.jpg", "creator": "c", "license": "cc0", "source": "s", "needs_credit": False}]
     bot.fetch = lambda cands: [(c, "img") for c in cands]
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.state_machine.pipeline_state import PipelineState
     out = bot.for_items(PipelineState(session_id="s"), ["A", "B"])
     assert list(out) == ["A"] and out["A"]["url"] == "https://x/a.jpg"
 
 
 def test_controls_are_drawn_by_the_site() -> None:
-    from chromaswarm.developer.order import ORDER_DIALOG_TSX
+    from Cliene.developer.order import ORDER_DIALOG_TSX
     assert not any(x in ORDER_DIALOG_TSX for x in ("<select", 'type="number"', 'type="date"', 'type="time"'))
     assert "<Select" in ORDER_DIALOG_TSX and "<Stepper" in ORDER_DIALOG_TSX
 
 
 def test_pressing_a_product_photo_opens_it() -> None:
-    from chromaswarm.developer import nextjs
+    from Cliene.developer import nextjs
     from test_quality_rules import _bakery, _section
-    from chromaswarm.developer.content import build_copy
+    from Cliene.developer.content import build_copy
     copy = build_copy(_bakery())
     for structure in ("bento", "grid-4"):
         tsx = _section(structure, copy, "collection")
@@ -83,8 +83,8 @@ def test_pressing_a_product_photo_opens_it() -> None:
 
 
 def test_the_users_photo_wish_leads_the_search() -> None:
-    from chromaswarm.developer.photo_bot import brief_text, photo_key
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.developer.photo_bot import brief_text, photo_key
+    from Cliene.state_machine.pipeline_state import PipelineState
     s = PipelineState(session_id="s", raw_prompt="Bán cà phê")
     asked = s.model_copy(update={"plan_feedback": ["đổi ảnh sang xưởng rang, tông sáng", "chữ to hơn"]})
     assert "xưởng rang" in brief_text(asked) and "chữ to hơn" not in brief_text(asked)
@@ -92,7 +92,7 @@ def test_the_users_photo_wish_leads_the_search() -> None:
 
 
 def test_art_director_leaves_finished_parts_alone() -> None:
-    from chromaswarm.developer.stylist import FINISHED
+    from Cliene.developer.stylist import FINISHED
     for sel in (".metrics .metric .icon", ".faq-item", ".grid-4 article.product img", ".icon-chip"):
         assert FINISHED.search(sel)
     assert not FINISHED.search(".split .t-lead")
@@ -100,8 +100,8 @@ def test_art_director_leaves_finished_parts_alone() -> None:
 
 def test_curated_photo_of_the_item_beats_the_searched_one_and_authors_are_credited() -> None:
     from test_quality_rules import _bakery
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.photos import stock_photos
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.photos import stock_photos
     p = _bakery(real_content={"items": [{"name": "Sourdough", "price": "85k"}, {"name": "Món lạ zzz", "price": "90k"}]})
     found = {n: {"url": f"https://x/{i}.jpg", "creator": "Lan", "needs_credit": True} for i, n in enumerate(["Sourdough", "Món lạ zzz"])}
     pool = [{"url": u, "creator": "", "needs_credit": False} for u in stock_photos(p.raw_prompt, p.domain)]
@@ -113,5 +113,5 @@ def test_curated_photo_of_the_item_beats_the_searched_one_and_authors_are_credit
 
 
 def test_headline_turns_in_two_tones() -> None:
-    from chromaswarm.developer.nextjs import _TURN
+    from Cliene.developer.nextjs import _TURN
     assert _TURN.match("Cà phê rang theo đơn từ Nhà Dốc") and not _TURN.match("Cà phê sạch")

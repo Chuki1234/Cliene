@@ -1,10 +1,10 @@
 """A Creative page is built around one concept (World), and a concept drawn as illustrations gets its own art."""
 import json
 
-from chromaswarm.agents.creative_director import CreativeDirector, fallback, render
-from chromaswarm.agents.llm import LLMError, reset_provider_health
-from chromaswarm.developer.photo_bot import PhotoBot, photo_key
-from chromaswarm.state_machine.pipeline_state import BuildMode, Domain, PipelineState
+from Cliene.agents.creative_director import CreativeDirector, fallback, render
+from Cliene.agents.llm import LLMError, reset_provider_health
+from Cliene.developer.photo_bot import PhotoBot, photo_key
+from Cliene.state_machine.pipeline_state import BuildMode, Domain, PipelineState
 
 from test_creative_direction import proposal, state
 from test_uploads import png
@@ -105,5 +105,5 @@ def test_an_illustrated_concept_draws_its_scenes_in_one_style(tmp_path):
 def test_clone_never_uses_a_concept(tmp_path):
     p = PipelineState(session_id="s", mode=BuildMode.CLONE, raw_prompt="x", domain=Domain.OTHER)
     p.creative_direction = {"page": "landing", "world": WORLD}
-    from chromaswarm.developer.photo_bot import world
+    from Cliene.developer.photo_bot import world
     assert world(p) is None

@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
-from chromaswarm.state_machine.pipeline_state import PipelineState
+from Cliene.state_machine.pipeline_state import PipelineState
 
 pytestmark = pytest.mark.skipif(os.environ.get('CHROMASWARM_E2E') != '1', reason='real Studio; CHROMASWARM_E2E=1')
 

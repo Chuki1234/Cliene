@@ -2,7 +2,7 @@
 
 import asyncio
 
-from chromaswarm.clone.sketch import add_found, compare_sketches, coverage, draw, occupancy, pieces_abs, regions
+from Cliene.clone.sketch import add_found, compare_sketches, coverage, draw, occupancy, pieces_abs, regions
 
 BOXES = {"hero": {"top": 0, "left": 0, "width": 1440, "height": 900, "bg": "#050505"}}
 COMPS = {"hero": [{"kind": "heading", "x": 96, "y": 340, "w": 600, "h": 120, "fs": 60, "lh": 1.0},
@@ -46,8 +46,8 @@ def test_rebuild_sketch_is_scored_per_section():
 
 
 def test_graph_runs_the_sketch_pass_before_the_plan_and_uses_its_pieces(tmp_path):
-    from chromaswarm.clone.motion_check import MotionReport
-    from chromaswarm.state_machine.graph import Deps, PipelineRunner
+    from Cliene.clone.motion_check import MotionReport
+    from Cliene.state_machine.graph import Deps, PipelineRunner
     from tests.test_clone import PROMPT, drive, fake_reader
 
     async def motion(url, boxes):
@@ -66,7 +66,7 @@ def test_graph_runs_the_sketch_pass_before_the_plan_and_uses_its_pieces(tmp_path
 
 
 def test_vision_answers_are_validated_and_laid_out_on_their_grid():
-    from chromaswarm.clone.sketch import parse_vision, pieces_from_vision, placeholder
+    from Cliene.clone.sketch import parse_vision, pieces_from_vision, placeholder
     assert parse_vision({"kind": "spaceship"}) is None and parse_vision("no") is None
     seen = parse_vision({"kind": "card", "count": 6, "layout": "grid", "rows": 3, "cols": 2, "note": "CV previews"})
     assert seen == {"kind": "card", "count": 6, "layout": "grid", "rows": 3, "cols": 2, "note": "CV previews"}
@@ -80,7 +80,7 @@ def test_vision_answers_are_validated_and_laid_out_on_their_grid():
 
 
 def test_screenshots_are_compared_section_by_section():
-    from chromaswarm.clone.sketch import compare_pixels
+    from Cliene.clone.sketch import compare_pixels
     ref_boxes = {"hero": {"top": 0, "height": 960}, "why": {"top": 960, "height": 480}}
     built_boxes = {"hero": {"top": 0, "height": 960}, "why": {"top": 1200, "height": 480}}  # pushed down 240px
     ref = {(c, r) for c in range(36, 58) for r in range(4, 30)} | {(c, 45) for c in range(4, 20)}  # hero cards + why text
@@ -91,8 +91,8 @@ def test_screenshots_are_compared_section_by_section():
 
 
 def _tree(pieces):
-    from chromaswarm.clone.components import comps
-    from chromaswarm.clone.layout import build_tree
+    from Cliene.clone.components import comps
+    from Cliene.clone.layout import build_tree
     return build_tree(comps(pieces), 1440)
 
 
@@ -117,10 +117,10 @@ def test_overlapping_mockups_stack_instead_of_doubling_the_height():
 
 
 def test_a_header_floating_over_the_hero_is_kept_floating():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import PipelineState
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import PipelineState
     sec = Section(id="site-header", name="Header", structure="sticky-bar", content="x",
                   layout=[{"kind": "text", "x": 148, "y": 12, "w": 138, "h": 28, "fs": 20, "chars": 6},
                           {"kind": "button", "x": 1159, "y": 8, "w": 177, "h": 48, "fs": 16, "bg": "#16a34a", "color": "#ffffff", "chars": 11}],
@@ -132,8 +132,8 @@ def test_a_header_floating_over_the_hero_is_kept_floating():
 def test_detailed_sketch_measures_each_line_and_text_only_card_and_small_icon(tmp_path):
     """FormCV regression: short centred last line, text-only reviews/FAQ, and 16px SVG icons."""
     from playwright.async_api import async_playwright
-    from chromaswarm.clone.components import COMPONENTS_JS, comps as parse_comps
-    from chromaswarm.clone.sketch import section_previews, trace_marks
+    from Cliene.clone.components import COMPONENTS_JS, comps as parse_comps
+    from Cliene.clone.sketch import section_previews, trace_marks
     import base64
     import xml.etree.ElementTree as ET
 
@@ -195,7 +195,7 @@ def test_detailed_sketch_measures_each_line_and_text_only_card_and_small_icon(tm
 
 
 def test_svg_geometry_cannot_inject_markup_or_external_resources():
-    from chromaswarm.clone.sketch import _vector
+    from Cliene.clone.sketch import _vector
     malicious = {'ax': 0, 'ay': 0, 'w': 24, 'h': 24, 'vector': {'viewBox': [0, 0, 24, 24], 'shapes': [
         {'tag': 'script', 'attrs': {'onload': 'alert(1)'}},
         {'tag': 'path', 'attrs': {'d': 'M0 0 L24 24', 'fill': 'url(https://example.com)', 'onclick': 'alert(1)'}}]}}
@@ -205,7 +205,7 @@ def test_svg_geometry_cannot_inject_markup_or_external_resources():
 
 def test_section_artifact_routes_and_manifest_are_served_safely(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
-    from chromaswarm import main
+    from Cliene import main
     monkeypatch.setattr(main, 'WORKSPACES', tmp_path)
     folder = tmp_path / 's-sketch' / 'artifacts' / 'sketch'
     folder.mkdir(parents=True)

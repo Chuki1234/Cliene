@@ -8,8 +8,10 @@
         "run",
         "--directory",
         "backend",
+        "python",
+        "-m",
         "uvicorn",
-        "chromaswarm.main:app",
+        "Cliene.main:app",
         "--port",
         "8100",
         "--reload"

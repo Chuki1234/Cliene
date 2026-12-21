@@ -1,9 +1,9 @@
 """Clone DESIGN.md extracted backwards, Master QA's item-by-item check against it, and the verdict."""
 
-from chromaswarm.clone.conformance import check
-from chromaswarm.clone.design_extract import extract, render
-from chromaswarm.clone.verdict import judge, render as render_verdict
-from chromaswarm.state_machine.pipeline_state import CloneSource, PipelineState
+from Cliene.clone.conformance import check
+from Cliene.clone.design_extract import extract, render
+from Cliene.clone.verdict import judge, render as render_verdict
+from Cliene.state_machine.pipeline_state import CloneSource, PipelineState
 
 HERO = [{"kind": "heading", "x": 96, "y": 344, "w": 672, "h": 120, "fs": 60, "fw": 700, "lh": 1.0, "color": "#ffffff", "chars": 34, "i": 0},
         {"kind": "text", "x": 96, "y": 496, "w": 576, "h": 84, "fs": 18, "fw": 400, "lh": 1.55, "color": "#d1d5db", "chars": 145, "i": 1},
@@ -77,8 +77,8 @@ def test_verdict_is_conformance_to_the_reference_design():
 
 
 def test_unreadable_reference_colours_keep_their_hue_and_still_count_as_matching():
-    from chromaswarm.clone.conformance import _same_hue
-    from chromaswarm.developer.measured import readable_variant
+    from Cliene.clone.conformance import _same_hue
+    from Cliene.developer.measured import readable_variant
     green = readable_variant("#00ae34", "#ffffff", False)
     assert green != "#00ae34" and _same_hue("#00ae34", green)  # darker green, not black
     assert readable_variant("#111827", "#ffffff", False) == "#111827"  # already readable: untouched
@@ -109,9 +109,9 @@ def test_style_differences_come_back_as_fixes_for_their_own_component():
 
 
 def test_words_inside_an_accordion_row_are_never_a_dead_link():
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.content import build_copy
-    from chromaswarm.developer.nextjs import render_section
+    from Cliene.agents.planner import Section
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.nextjs import render_section
     layout = [{"kind": "heading", "x": 184, "y": 40, "w": 454, "h": 104, "fs": 46, "fw": 600, "chars": 26},
               {"kind": "card", "x": 702, "y": 96, "w": 536, "h": 84},
               {"kind": "link", "x": 720, "y": 120, "w": 300, "h": 28, "fs": 18, "chars": 22},
@@ -120,7 +120,7 @@ def test_words_inside_an_accordion_row_are_never_a_dead_link():
     sec = Section(id="faq", name="FAQ", structure="accordion", content="x", layout=layout,
                   layout_box={"top": 0, "left": 0, "width": 1440, "height": 400, "bg": "#ffffff"})
     code = render_section(sec, build_copy(PipelineState(session_id="s", raw_prompt="x")), "clone", content={}).content
-    assert code.count("<details") == 2 and "<summary" in code
+    assert code.count("<Disclosure ") == 2 and "head={<>" in code and "<details" not in code
     assert 'data-swarm-role="link"' not in code  # the question line opens the row; nothing inside it is a link
 
 

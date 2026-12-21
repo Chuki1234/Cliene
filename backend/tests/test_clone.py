@@ -6,13 +6,13 @@ A Clone keeps the reference's words, pictures and brand, whoever owns the page; 
 import asyncio
 from pathlib import Path
 
-from chromaswarm.agents.planner import Interactive, Section, page_sections
-from chromaswarm.clone.reader import CloneAnalysis, analyse, classify, sections_from_blocks
-from chromaswarm.developer.content import build_copy
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Step
+from Cliene.agents.planner import Interactive, Section, page_sections
+from Cliene.clone.reader import CloneAnalysis, analyse, classify, sections_from_blocks
+from Cliene.developer.content import build_copy
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Step
 
-DEMO = (Path(__file__).parents[1] / "chromaswarm/playwright_engine/fixtures/demo_landing.html").resolve().as_uri()
+DEMO = (Path(__file__).parents[1] / "Cliene/playwright_engine/fixtures/demo_landing.html").resolve().as_uri()
 PROMPT = "Shop bán gốm thủ công Bát Tràng, khách 25-40 tuổi, muốn họ bấm Nhắn tin đặt hàng"
 
 
@@ -112,8 +112,8 @@ def test_clone_asks_again_for_a_bad_link_and_needs_nothing_but_the_link(tmp_path
 
 
 def test_kind_of_site_is_guessed_from_the_reference():
-    from chromaswarm.clone.reader import guess_domain
-    from chromaswarm.state_machine.pipeline_state import Domain
+    from Cliene.clone.reader import guess_domain
+    from Cliene.state_machine.pipeline_state import Domain
 
     def a(title, kinds=("split-7-5",)):
         return CloneAnalysis(url="https://x", title=title, owned=False, pillars={},
@@ -174,7 +174,7 @@ def test_unclear_domain_is_asked_not_guessed_in_clone_mode(tmp_path):
 
 def test_style_dna_reads_oklch_colours():
     """Chromium reports oklch() colours as lab(); the DNA scraper must still see the accent."""
-    from chromaswarm.playwright_engine.style_dna_scraper import scrape_html
+    from Cliene.playwright_engine.style_dna_scraper import scrape_html
 
     html = """<body style="margin:0;background:oklch(97% 0.012 75);color:oklch(20% 0.015 75)">
       <section style="padding:128px 64px"><h1>Gốm</h1><p>Mô tả sản phẩm đủ dài để được tính là chữ.</p>
@@ -202,7 +202,7 @@ def test_design_md_shows_the_clone_policy_not_the_anti_cloning_boundary(tmp_path
 
 
 async def _fake_dna(url):
-    from chromaswarm.engines.style_dna import RawStyleSample, analyze
+    from Cliene.engines.style_dna import RawStyleSample, analyze
     return analyze(RawStyleSample(source_url=url, viewport_w=1440, viewport_h=900, page_height=3000,
                                   backgrounds=[{"color": "rgb(250, 247, 240)", "area": 1e6}],
                                   texts=[{"color": "rgb(20, 20, 20)", "chars": 400, "font_family": "Inter",
@@ -212,8 +212,8 @@ async def _fake_dna(url):
 
 
 def test_sections_of_the_same_kind_never_repeat_sample_copy():
-    from chromaswarm.developer.content import copy_for
-    from chromaswarm.state_machine.pipeline_state import Domain, PipelineState
+    from Cliene.developer.content import copy_for
+    from Cliene.state_machine.pipeline_state import Domain, PipelineState
 
     copy = build_copy(PipelineState(session_id="x", raw_prompt="phần mềm quản lý", domain=Domain.SAAS))
     seq = ["alternating-z", "split-5-7", "feature-showcase", "split-5-7", "text-cards"]
@@ -266,7 +266,7 @@ def test_two_column_page_and_loose_headings():
 
 
 def test_consecutive_picture_blocks_become_one_gallery():
-    from chromaswarm.clone.reader import group_blocks
+    from Cliene.clone.reader import group_blocks
 
     pic = lambda **kw: feat(**{"images": 2, "text_len": 10, **kw})  # noqa: E731
     blocks = [feat(tag="header", nav=True, height=80), feat(h1=True, images=1), pic(lead_text=30, text_len=40),
@@ -289,9 +289,9 @@ def test_personal_site_sections_logo_strip_list_rows_and_tall_header():
 
 
 def test_list_rows_and_logo_strip_render_with_live_controls():
-    from chromaswarm.developer.content import copy_for
-    from chromaswarm.developer.nextjs import render_section
-    from chromaswarm.state_machine.pipeline_state import Domain, PipelineState
+    from Cliene.developer.content import copy_for
+    from Cliene.developer.nextjs import render_section
+    from Cliene.state_machine.pipeline_state import Domain, PipelineState
     state = PipelineState(session_id="s", raw_prompt="Trang cá nhân của một nhà thiết kế", domain=Domain.PORTFOLIO)
     copy = build_copy(state)
     assert copy.rows and all(meta for _, meta in copy.rows)  # sample rows carry a meta (date)
@@ -305,10 +305,10 @@ def test_list_rows_and_logo_strip_render_with_live_controls():
 
 
 def test_text_only_hero_and_narrow_column_are_kept(monkeypatch):
-    from chromaswarm.agents.planner import design_inputs
-    from chromaswarm.clone.reader import build_analysis
-    from chromaswarm.engines.design_spec import build_design_spec, render_design_md
-    import chromaswarm.clone.reader as reader
+    from Cliene.agents.planner import design_inputs
+    from Cliene.clone.reader import build_analysis
+    from Cliene.engines.design_spec import build_design_spec, render_design_md
+    import Cliene.clone.reader as reader
     monkeypatch.setattr(reader, "derive_pillars", lambda *a: {})  # pillars are not under test here
     StyleDNA = lambda: None  # noqa: E731
     assert classify(feat(h1=True), 1, 5) == "hero-text"
@@ -323,7 +323,7 @@ def test_text_only_hero_and_narrow_column_are_kept(monkeypatch):
     wide = build_analysis({**raw, "content_width": 1280}, StyleDNA(), owned=False)
     assert wide.content_width is None  # a normal-width page keeps the density preset
     # The measured column reaches DESIGN.md / tokens.css through the spec engine.
-    from chromaswarm.state_machine.pipeline_state import CloneSource, PipelineState
+    from Cliene.state_machine.pipeline_state import CloneSource, PipelineState
     state = PipelineState(session_id="s", raw_prompt="x", selected_page="clone",
                           clone=CloneSource(url="https://example.com", content_width=784))
     state.pillars.theme, state.pillars.layout, state.pillars.color, state.pillars.margins = "warm-organic", "catalog", "light", "balanced"
@@ -359,7 +359,7 @@ def test_the_old_ownership_flag_changes_nothing(tmp_path):
 
 
 def test_reading_notice_lists_what_will_not_match():
-    from chromaswarm.clone.reader import clone_limits
+    from Cliene.clone.reader import clone_limits
     a = CloneAnalysis(url="https://x.vn", title="X", owned=False, pillars={},
                       notes=["Font 'Switzer' được giữ nguyên nhưng không có dấu tiếng Việt: chữ có dấu hiển thị bằng Be Vietnam Pro.",
                              "Font 'Brand Sans' là font riêng của trang mẫu (không có nguồn tải miễn phí); dùng font gần giống của preset."],
@@ -371,8 +371,8 @@ def test_reading_notice_lists_what_will_not_match():
 
 
 def test_reference_fonts_are_kept_with_a_vietnamese_fallback():
-    from chromaswarm.clone.fonts import font_note, resolve_font
-    from chromaswarm.clone.reader import build_analysis
+    from Cliene.clone.fonts import font_note, resolve_font
+    from Cliene.clone.reader import build_analysis
 
     def fake(responses):
         return lambda url: next(((200, css) for host, css in responses.items() if host in url), (400, ""))
@@ -404,8 +404,8 @@ def StyleDNA_stub():
 
 def test_picture_led_reference_is_not_asked_for_the_users_own_photos(tmp_path):
     import base64
-    from chromaswarm.clone.content_slots import image_slots, needs_content, save_images
-    from chromaswarm.state_machine.pipeline_state import Domain
+    from Cliene.clone.content_slots import image_slots, needs_content, save_images
+    from Cliene.state_machine.pipeline_state import Domain
 
     secs = [Section(id=i, name=i, structure=k, content="x", count=c) for i, k, c in
             [("site-header", "sticky-bar", 0), ("hero", "full-bleed-image", 1), ("feature-showcase", "feature-showcase", 1),

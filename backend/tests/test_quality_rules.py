@@ -4,15 +4,15 @@ format, a photo that shows the item, and industry packs beyond shops."""
 
 import pytest
 
-from chromaswarm.agents import llm
-from chromaswarm.agents.planner import design_inputs
-from chromaswarm.developer.app_pages import format_price
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.creative_copy import named_brand, site_name
-from chromaswarm.developer.industry import detect
-from chromaswarm.developer.photos import NO_PHOTO, TOPICS, item_photos
-from chromaswarm.engines.design_spec import neutral_actions, build_design_spec
-from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+from Cliene.agents import llm
+from Cliene.agents.planner import design_inputs
+from Cliene.developer.app_pages import format_price
+from Cliene.developer.content import build_copy
+from Cliene.developer.creative_copy import named_brand, site_name
+from Cliene.developer.industry import detect
+from Cliene.developer.photos import NO_PHOTO, TOPICS, item_photos
+from Cliene.engines.design_spec import neutral_actions, build_design_spec
+from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
 
 
 # ------------------------------------------------------------------ AI provider down (402 / 401)
@@ -161,8 +161,8 @@ def test_a_hotel_books_a_room_not_a_delivery():
 # ------------------------------------------------------------------ found by testing as a visitor (21/11)
 
 def _section(structure, copy, sid="x"):
-    from chromaswarm.agents.planner import Section
-    from chromaswarm.developer.nextjs import render_section
+    from Cliene.agents.planner import Section
+    from Cliene.developer.nextjs import render_section
     return render_section(Section(id=sid, name=sid, structure=structure, content=""), copy).content
 
 
@@ -172,7 +172,7 @@ def _bakery(**kw):
 
 
 def test_the_footer_lists_the_contact_with_links_and_keeps_the_copyright_apart():
-    from chromaswarm.developer.order import contact_lines
+    from Cliene.developer.order import contact_lines
     lines = contact_lines("45 Lê Đình Dương, Đà Nẵng · 6h30–20h · zalo 0905 111 222 · banh@nhamay.vn")
     assert lines == [("45 Lê Đình Dương, Đà Nẵng", ""), ("6h30–20h", ""),
                      ("Zalo 0905 111 222", "https://zalo.me/0905111222"), ("banh@nhamay.vn", "mailto:banh@nhamay.vn")]
@@ -183,8 +183,8 @@ def test_the_footer_lists_the_contact_with_links_and_keeps_the_copyright_apart()
 
 
 def test_the_newsletter_is_sent_and_its_field_never_collapses():
-    from chromaswarm.developer.nextjs import BASE_CSS
-    from chromaswarm.developer.order import ORDER_ROUTE_TS
+    from Cliene.developer.nextjs import BASE_CSS
+    from Cliene.developer.order import ORDER_ROUTE_TS
     footer = _section("footer-columns", build_copy(_bakery()), "site-footer")
     assert 'sendOrder({ source: "newsletter", contact: email })' in footer and 'placeholder="ten@email.com"' in footer
     assert '"newsletter"' in ORDER_ROUTE_TS
@@ -193,7 +193,7 @@ def test_the_newsletter_is_sent_and_its_field_never_collapses():
 
 
 def test_faq_questions_line_up_with_their_answers():
-    from chromaswarm.developer.nextjs import BASE_CSS
+    from Cliene.developer.nextjs import BASE_CSS
     assert "padding: 16px 0;" in BASE_CSS.split(".faq-q {")[1].split("}")[0]
 
 

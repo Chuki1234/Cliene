@@ -5,14 +5,14 @@ import zipfile
 
 import pytest
 
-from chromaswarm.agents.planner import Section
-from chromaswarm.developer.content import build_copy
-from chromaswarm.developer.industry import BAKERY, CAFE
-from chromaswarm.developer.nextjs import render_section, scaffold
-from chromaswarm.developer.order import channels, order_file, order_spec
-from chromaswarm.developer.template import template_zip
-from chromaswarm.engines.presets import Surface
-from chromaswarm.state_machine.pipeline_state import Domain, PipelineState, Pillars
+from Cliene.agents.planner import Section
+from Cliene.developer.content import build_copy
+from Cliene.developer.industry import BAKERY, CAFE
+from Cliene.developer.nextjs import render_section, scaffold
+from Cliene.developer.order import channels, order_file, order_spec
+from Cliene.developer.template import template_zip
+from Cliene.engines.presets import Surface
+from Cliene.state_machine.pipeline_state import Domain, PipelineState, Pillars
 
 
 @pytest.mark.parametrize("contact,phone,zalo,email", [
@@ -93,7 +93,7 @@ def test_page_forms_send_for_real(structure, source, button):
     assert f'sendOrder({{ source: "{source}"' in code and f'<Undelivered summary={{summary}} id="{source}"' in code
     assert 'import { Req, sendOrder, Undelivered } from "@/components/OrderDialog"' in code
     assert "setDone(true)" not in code and f'data-swarm-id="{button}"' in code
-    from chromaswarm.developer.order import ORDER_ROUTE_TS
+    from Cliene.developer.order import ORDER_ROUTE_TS
     assert f'"{source}"' in ORDER_ROUTE_TS
 
 
@@ -111,5 +111,5 @@ def test_contact_page_shows_the_owners_contact_never_an_invented_one():
 @pytest.mark.parametrize("price,amount", [("85k", 85000), ("120.000đ", 120000), ("1,5tr", 1500000), ("2 triệu", 2000000),
                                           ("Từ 200.000₫", 200000), ("Liên hệ", None)])
 def test_cart_reads_prices_as_shops_write_them(price, amount):
-    from chromaswarm.developer.app_pages import _amount
+    from Cliene.developer.app_pages import _amount
     assert _amount(price) == amount

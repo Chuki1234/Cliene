@@ -5,15 +5,15 @@ import re
 
 import pytest
 
-from chromaswarm.agents.consultant import interpret_surface, surface_in_text
-from chromaswarm.developer.nextjs import scaffold
-from chromaswarm.developer.surfaces import surface_css
-from chromaswarm.engines.design_spec import DesignInputs, build_design_spec, render_design_md, render_tokens_css
-from chromaswarm.engines.palette import Mode
-from chromaswarm.engines.presets import SURFACES, Layout, Surface, Theme
-from chromaswarm.engines.spacing import Density
-from chromaswarm.state_machine.graph import Deps, PipelineRunner
-from chromaswarm.state_machine.pipeline_state import Pillars, Step
+from Cliene.agents.consultant import interpret_surface, surface_in_text
+from Cliene.developer.nextjs import scaffold
+from Cliene.developer.surfaces import surface_css
+from Cliene.engines.design_spec import DesignInputs, build_design_spec, render_design_md, render_tokens_css
+from Cliene.engines.palette import Mode
+from Cliene.engines.presets import SURFACES, Layout, Surface, Theme
+from Cliene.engines.spacing import Density
+from Cliene.state_machine.graph import Deps, PipelineRunner
+from Cliene.state_machine.pipeline_state import Pillars, Step
 
 
 def spec_for(surface: Surface, theme: Theme = Theme.PRECISION_TECH):
@@ -95,8 +95,8 @@ def test_material_named_in_the_first_message_skips_the_question(tmp_path):
 
 
 def test_b7_feedback_changes_the_material(tmp_path):
-    from chromaswarm.agents.consultant import RuleBasedConsultant
-    from chromaswarm.state_machine.graph import feedback_changes
+    from Cliene.agents.consultant import RuleBasedConsultant
+    from Cliene.state_machine.graph import feedback_changes
 
     p = Pillars(theme="warm-organic", layout="narrative", color="light", margins="airy", scope="x", surface="flat")
     assert feedback_changes(RuleBasedConsultant(), "đổi sang kiểu đất sét nhé", p) == {"surface": "clay"}
