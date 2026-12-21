@@ -15,13 +15,15 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from chromaswarm.agents.knowledge import context, manifest
 from chromaswarm.agents.layout_library import rules_for
-from chromaswarm.agents.llm import JSONChat, LLMConfig, OpenAICompatChat
+from chromaswarm.agents.llm import JSONChat, LLMConfig, LLMError, OpenAICompatChat, fatal_reason, provider_down
 from chromaswarm.agents.planner import Section, base_page_sections
 from chromaswarm.engines.presets import Layout, Surface
 from chromaswarm.state_machine.pipeline_state import PipelineState
 
 log = logging.getLogger(__name__)
 MARKER = "## Hướng thiết kế Creative đã đề xuất"
+# Generated pictures never carry lettering, brands or real people (image_gen.PROMPT says so too).
+NO_TEXT_IN_ART = re.compile(r"\b(text|letters?|lettering|logo|logos|signage with|words|caption|celebrity|portrait of [A-Z])", re.I)
 DESIGN_METRIC = re.compile(r"#[0-9a-f]{3,8}\b|\d+(?:[.,]\d+)?\s*(?:px\b|rem\b|em\b|%|ms\b|cột\b|columns?\b)|\d+\s*[:/]\s*\d+", re.I)
 
 
@@ -35,8 +37,21 @@ class SectionDecision(BaseModel):
     motion: Literal["keep", "none"] = "keep"
 
 
+class World(BaseModel):
+    """The page's concept: one idea the whole page is built around, and the art that shows it.
+
+    Optional: the rules never invent one, and older saved directions have none."""
+    model_config = ConfigDict(extra="forbid")
+    metaphor: str = Field(min_length=1, max_length=300)  # the world / image the brand lives in, in words
+    signature: str = Field(min_length=1, max_length=300)  # the one element a visitor remembers
+    imagery: Literal["photo", "illustration"] = "photo"  # what the page's pictures are
+    art_style: str = Field(min_length=1, max_length=300)  # English: one look every generated picture shares
+    scenes: list[str] = Field(min_length=1, max_length=4)  # English: what each picture shows, hero first
+
+
 class Direction(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    world: World | None = None
     concept: str = Field(min_length=1, max_length=500)
     hierarchy: str = Field(min_length=1, max_length=500)
     typography: str = Field(min_length=1, max_length=500)
@@ -78,6 +93,15 @@ def validate(raw: dict, p: PipelineState) -> Direction:
     for field in ("concept", "hierarchy", "typography", "color", "imagery", "responsive", "interaction"):
         if DESIGN_METRIC.search(getattr(d, field)):
             raise ValueError(f"{field}: describe intent in words only; all sizes, ratios, column counts and colour codes belong to engine tokens")
+    if d.world:
+        w = d.world
+        for field in ("metaphor", "signature", "art_style"):
+            if DESIGN_METRIC.search(getattr(w, field)):
+                raise ValueError(f"world.{field}: words only, no sizes, ratios or colour codes")
+        if any(not s.strip() or len(s) > 160 for s in w.scenes):
+            raise ValueError("world.scenes: 1-4 short English scene descriptions, under 160 characters each")
+        if NO_TEXT_IN_ART.search(w.art_style + " " + " ".join(w.scenes)):
+            raise ValueError("world: pictures carry no words, logos or real people; put names in the page copy")
     base = base_page_sections(p)
     by_id = {s.id: s for s in base}
     ids = [s.id for s in d.sections]
@@ -98,6 +122,18 @@ def validate(raw: dict, p: PipelineState) -> Direction:
     if any(a.structure == b.structure for a, b in zip(d.sections, d.sections[1:])):
         raise ValueError("consecutive sections need distinct structures")
     return d
+
+
+def kept_world(p: PipelineState) -> dict | None:
+    """The concept approved for an earlier page of this site (a next page keeps it), else None."""
+    prev = p.creative_direction or {}
+    w = prev.get("world")
+    if not w or prev.get("page") == p.selected_page:
+        return None  # same page again (B7 feedback): the concept may change
+    try:
+        return World.model_validate(w).model_dump()
+    except ValidationError:
+        return None
 
 
 def fallback(p: PipelineState) -> Direction:
@@ -128,7 +164,20 @@ Khi preserve_order=true, giữ nguyên thứ tự catalogue. Khi được sắp 
 không đảo section chỉ để khác. Không đặt hai structure giống nhau liền nhau.
 surface=keep/base/alt chỉ đổi dải nền section nội dung; mở đầu và navigation phải keep.
 motion=keep/none để giữ hiệu ứng hỗ trợ nội dung hoặc bỏ chuyển động thừa. Không thêm hiệu ứng chưa được hỗ trợ.
-Trả JSON không có markdown, đủ các khóa: concept, hierarchy, typography, color, imagery, responsive, interaction
+CONCEPT TRƯỚC, BỐ CỤC SAU. Trang chuyên nghiệp khác đồ án ở chỗ nó xây quanh MỘT ý tưởng riêng của thương hiệu
+(ví dụ: quán cà phê → "một buổi sáng phố cũ"; trung tâm văn hóa → "một con phố thập niên 90 bước vào từng cửa hàng"),
+không phải các khối nội dung xếp chồng. Điền world:
+- metaphor: thế giới/hình ảnh mà thương hiệu sống trong đó, rút từ brief (nơi chốn, thời điểm, chất liệu, cảm giác).
+- signature: MỘT chi tiết người xem sẽ nhớ (một cảnh mở đầu, một cách trình bày sản phẩm, một nhịp chuyển cảnh).
+- imagery: "illustration" khi ý tưởng cần một thế giới được vẽ ra (không gian, câu chuyện, trải nghiệm, tuổi thơ,
+  văn hóa, hoài niệm) hoặc chưa có ảnh thật; "photo" khi sản phẩm/dịch vụ thật phải được nhìn thấy (đồ ăn, thời trang, phòng, móng).
+- art_style: tiếng Anh, MỘT phong cách chung cho mọi hình (chất liệu, ánh sáng, bảng màu bằng lời, góc máy),
+  ví dụ "warm gouache illustration, soft morning light, muted earthy palette, slightly elevated street view".
+- scenes: 1-4 cảnh tiếng Anh, cảnh đầu cho hero, mỗi cảnh là nội dung một hình trong đúng thế giới đó.
+  Hình KHÔNG có chữ, logo, biển hiệu đọc được, người thật nổi tiếng; tên thương hiệu nằm ở chữ của trang.
+Khi site_world có sẵn (trang tiếp theo của cùng website): giữ nguyên world đó, chỉ lập phần còn lại theo nó.
+Các đoạn concept/hierarchy/imagery/interaction phải bám đúng world này, không viết chung chung.
+Trả JSON không có markdown, đủ các khóa: world, concept, hierarchy, typography, color, imagery, responsive, interaction
 (mỗi khóa một đoạn ngắn cụ thể); sections=[{id, structure, purpose, reason, surface, motion}].
 purpose là nhiệm vụ nội dung section, reason giải thích lựa chọn với brief này. Không trả CSS hay code.
 """
@@ -141,6 +190,7 @@ class CreativeDirector:
     def __call__(self, p: PipelineState) -> dict:
         base = base_page_sections(p)
         d, source, reason = fallback(p), "rules", "Chưa cấu hình model cho hướng thiết kế."
+        site_world = kept_world(p)
         if self.chat:
             payload = {"brief": p.raw_prompt, "confirmed_pillars": p.pillars.model_dump(),
                        "extracted_brief": p.brief, "assets_described": [a.model_dump() for a in p.assets],
@@ -148,6 +198,7 @@ class CreativeDirector:
                        "user_feedback": p.plan_feedback, "page": p.selected_page,
                        "layout_style": rules_for(p.pillars.layout_style),
                        "preserve_order": locked_order(p),
+                       "site_world": site_world,
                        "catalogue": [{"id": s.id, "content": s.content, "structure": s.structure,
                                       "variants": variants(p, s), "effect": s.effect,
                                       "surface_options": (["keep"] if s.id in {"announcement", "site-header", "hero", "closing-cta", "site-footer"}
@@ -161,7 +212,7 @@ class CreativeDirector:
             for attempt in range(2):  # One repair of invalid JSON/schema; never silently apply a bad plan.
                 raw = None
                 try:
-                    raw = self.chat.complete_json(system, json.dumps(payload, ensure_ascii=False), max_tokens=4500)
+                    raw = self.chat.complete_json(system, json.dumps(payload, ensure_ascii=False), max_tokens=8000)
                     d = validate(raw, p)
                     source, reason = "model", "Model đọc knowledge và đề xuất các quyết định đã được kiểm tra hợp lệ."
                     break
@@ -173,10 +224,23 @@ class CreativeDirector:
                     payload = {**payload, "previous_response": raw, "validation_errors": errors,
                                "repair": "Sửa các lỗi này, trả lại đầy đủ object theo schema và catalogue."}
                     reason = "Đề xuất của model không hợp lệ sau khi sửa; dùng kế hoạch quy tắc."
+                except LLMError as e:
+                    # A provider that is down or refuses the key answers the same way again: stop at once.
+                    if fatal_reason(e) or provider_down(getattr(getattr(self.chat, "_cfg", None), "base_url", None)):
+                        log.warning("Creative direction uses rules (%s)", e)
+                        reason = f"Model không dùng được ({str(e)[:160]}); dùng kế hoạch quy tắc."
+                        break
+                    # Cut-off or malformed JSON, an empty answer, a timeout: ask once more, shorter.
+                    log.warning("Creative direction attempt %d failed: %s", attempt + 1, e)
+                    payload = {**payload, "previous_error": str(e)[:300],
+                               "repair": "Câu trả lời trước bị lỗi hoặc bị cắt. Trả lại đầy đủ object JSON hợp lệ, viết ngắn gọn hơn."}
+                    reason = f"Model trả lời lỗi ({str(e)[:160]}); dùng kế hoạch quy tắc."
                 except Exception as e:
-                    log.warning("Creative direction uses rules (%s)", type(e).__name__)
-                    reason = "Model không phản hồi hoặc đề xuất không hợp lệ; dùng kế hoạch quy tắc."
+                    log.warning("Creative direction uses rules (%s: %s)", type(e).__name__, e)
+                    reason = f"Model không phản hồi ({type(e).__name__}); dùng kế hoạch quy tắc."
                     break
+        if site_world:  # one site, one world: the next pages keep the concept approved with the first
+            d = d.model_copy(update={"world": World.model_validate(site_world)})
         return {**d.model_dump(), "page": p.selected_page, "input_key": input_key(p),
                 "source": source, "model": getattr(self.chat, "model", None), "notice": reason,
                 "knowledge": manifest()}
@@ -194,6 +258,13 @@ def render(d: dict) -> str:
              f"- Nguồn quyết định: **{d['source']}**. {d['notice']}",
              f"- Knowledge: `{d['knowledge']['digest']}` · nạp lúc chạy (không fine-tune).",
              "- Tài liệu: " + ", ".join(s["file"] for s in d["knowledge"]["sources"]), ""]
+    if w := d.get("world"):
+        kind = "hình vẽ minh hoạ" if w.get("imagery") == "illustration" else "ảnh chụp"
+        lines += ["### Concept", "",
+                  f"- **Thế giới của thương hiệu:** {w['metaphor']}",
+                  f"- **Chi tiết đặc trưng:** {w['signature']}",
+                  f"- **Hình ảnh:** {kind}, một phong cách chung: {w['art_style']}",
+                  "- **Các cảnh:** " + "; ".join(w["scenes"]), ""]
     lines += [f"- **{label}:** {d[k]}" for k, label in labels.items()]
     lines += ["", "### Luồng nội dung và quyết định dựng trang", ""]
     for s in d["sections"]:
