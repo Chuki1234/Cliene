@@ -6,13 +6,154 @@ Creative paths. Graph helpers are reached through the module (`_g`) at call time
 
 from __future__ import annotations
 
-from chromaswarm.agents.consultant import Question, extract_cta, interpret_surface, surface_question
+import re
+
+from chromaswarm.agents.consultant import (
+    COLOR_NAMES,
+    DENSITY_WORDS,
+    LAYOUT_WORDS,
+    MODE_WORDS,
+    PILLAR_QUESTIONS,
+    THEME_WORDS,
+    Question,
+    RuleBasedConsultant,
+    asks_to_pick,
+    extract_cta,
+    interpret_surface,
+    surface_question,
+)
 from chromaswarm.agents.layout_library import layout_options, style_in_text
 from chromaswarm.state_machine import graph as _g
 
-
 GROUP_LABELS = {"theme": "Phong cách", "layout": "Bố cục", "color": "Tông màu nền", "margins": "Độ thoáng",
                 "scope": "Khách hàng & nút chính", "surface": "Chất liệu (không bắt buộc)"}
+
+
+# "Chọn giúp mình": the user hands a pillar back, so it is filled with what suits their kind of site (an answer they
+# gave, not a guess: decision 8 still holds for everything they did not hand back). Scope is never picked: who the
+# customers are and what they should press are the owner's own facts.
+_T, _L, _M, _D = "theme", "layout", "color", "margins"
+DEFAULTS_BY_DOMAIN: dict[str, dict[str, str]] = {
+    "ecommerce": {_T: "warm-organic", _L: "catalog", _M: "light", _D: "balanced"},
+    "saas": {_T: "precision-tech", _L: "narrative", _M: "light", _D: "balanced"},
+    "booking": {_T: "warm-organic", _L: "visual-first", _M: "warm-paper", _D: "airy"},
+    "edtech": {_T: "warm-organic", _L: "narrative", _M: "light", _D: "balanced"},
+    "portfolio": {_T: "editorial-luxury", _L: "visual-first", _M: "light", _D: "airy"},
+    "other": {_T: "warm-organic", _L: "narrative", _M: "light", _D: "balanced"},
+}
+# Within a kind of site, the industry the prompt names (developer/industry.py pack labels) adjusts the feel.
+DEFAULTS_BY_INDUSTRY: dict[str, dict[str, str]] = {
+    "tiệm bánh": {_T: "warm-organic", _M: "warm-paper"},
+    "đồ ăn, thực phẩm": {_T: "warm-organic", _M: "warm-paper"},
+    "thời trang": {_T: "editorial-luxury", _L: "visual-first"},
+    "mỹ phẩm": {_T: "editorial-luxury", _L: "visual-first"},
+    "nội thất": {_T: "editorial-luxury", _L: "visual-first", _M: "warm-paper", _D: "airy"},
+    "spa, massage": {_T: "warm-organic", _M: "warm-paper"},
+    "tiệm nail": {_T: "warm-organic", _M: "light"},
+    "tiệm tóc": {_T: "warm-organic", _M: "light"},
+    "quán cà phê": {_T: "warm-organic", _M: "warm-paper"},
+    "nhà hàng, quán ăn": {_T: "editorial-luxury", _M: "warm-paper"},
+    "phòng khám": {_T: "precision-tech", _L: "narrative", _M: "light", _D: "balanced"},
+    "khách sạn, homestay": {_T: "editorial-luxury", _M: "warm-paper"},
+    "bất động sản": {_T: "editorial-luxury", _L: "visual-first"},
+    "công ty dịch vụ": {_T: "precision-tech", _L: "narrative", _D: "balanced"},
+    "trung tâm ngoại ngữ": {_T: "warm-organic", _L: "narrative"},
+    "studio chụp ảnh": {_T: "editorial-luxury", _L: "visual-first", _D: "airy"},
+}
+
+
+def default_pillar(p, pillar: str) -> str | None:
+    """What suits this kind of site for one pillar (theme, layout, color, margins, surface); None for scope."""
+    if pillar == "surface":
+        return "flat"
+    if pillar not in DEFAULTS_BY_DOMAIN["other"]:
+        return None
+    from chromaswarm.developer.industry import (
+        pack_for,  # local: keeps the graph import-light
+    )
+    domain = getattr(p.domain, "value", None) or "other"
+    picks = DEFAULTS_BY_DOMAIN.get(domain, DEFAULTS_BY_DOMAIN["other"]) | DEFAULTS_BY_INDUSTRY.get((pack_for(p) or {}).get("label", ""), {})
+    value = picks[pillar]
+    accent = (p.brief or {}).get("accent")
+    return f"{value} {accent}" if pillar == "color" and accent else value  # a colour named in the prompt stays
+
+
+def _label(pillar: str, value: str) -> str:
+    labels = {o.value: o.label for o in PILLAR_QUESTIONS.get(pillar, ("", []))[1]}
+    return labels.get(value.split()[0], value)
+
+
+def pick_defaults(p, pillars: list[str]) -> list[str]:
+    """Fill `pillars` (those still empty) with the defaults for this site; returns "label “choice”" lines."""
+    picked = []
+    for key in pillars:
+        if getattr(p.pillars, key, None) or (value := default_pillar(p, key)) is None:
+            continue
+        if key == "layout":
+            _g.set_layout(p, value)
+        else:
+            setattr(p.pillars, key, value)
+        picked.append(f"{GROUP_LABELS[key].lower()} “{_label(key, value)}”")
+    return picked
+
+
+def _picked_notice(picked: list[str], left: list[str]) -> str:
+    text = f"Mình chọn giúp theo loại trang của bạn: {', '.join(picked)}. Bạn đổi được ở bước duyệt kế hoạch."
+    return text + (f" Còn thiếu: {', '.join(GROUP_LABELS[k].lower() for k in left)}." if left else "")
+
+
+def _without(text: str, table: dict) -> str:
+    """`text` with the words that answered one pillar taken out ("ấm áp" is a feel, not also a warm background)."""
+    # also the words that only look like a tone: "tối giản" (minimal) is not "tối" (dark)
+    words = sorted([*(w for ws in table.values() for w in ws), "tối giản", "tối ưu", "tối đa", "tối thiểu"], key=len, reverse=True)
+    for w in words:
+        text = re.sub(rf"\b{re.escape(w)}\b", " ", text, flags=re.IGNORECASE)
+    return text
+
+
+_TABLES = {"theme": THEME_WORDS, "layout": LAYOUT_WORDS, "color": {**MODE_WORDS, "seed": list(COLOR_NAMES)},
+           "margins": DENSITY_WORDS}
+
+
+def answer_pillar(p, agent, pillar: str, answer) -> dict | None:
+    """A one-by-one B3 answer read further than the asked pillar (Creative):
+
+    * "chọn giúp mình" hands the choice back: the user's own words first, this site's default for the rest;
+    * one message that also states other pillars ("nhẹ nhàng nữ tính, hồng pastel, nền sáng, cho khách thấy bảng giá
+      ngay") fills those too, by the keyword rules, so they are not asked again. Scope is never read from it.
+    None when neither applies: the graph reads the answer as usual."""
+    text = str(answer or "")
+    if pillar == "scope" or p.mode is _g.BuildMode.CLONE or isinstance(answer, dict) or not text.strip():
+        return None
+    if text.split()[0] in {o.value for q in PILLAR_QUESTIONS.values() for o in q[1]}:
+        return None  # a pressed option ("warm-organic", "warm-paper #8a3b12"): its value is not plain words
+    rules = RuleBasedConsultant()
+    rest = _without(text, _TABLES[pillar])
+    more = {}  # read by the rules first: the asked pillar's model call is made only when this answer is ours
+    for key in p.pillars.missing():
+        if key in (pillar, "scope"):
+            continue
+        if v := rules.interpret(key, rest):  # the plain tables only: a named layout style is asked as itself
+            more[key] = v
+    pick = asks_to_pick(text)
+    if not more and not pick:
+        return None
+    value = (style_in_text(text, answering=True) if pillar == "layout" else None) or agent.interpret(pillar, text)
+    if value is not None and pillar == "color" and len(value.split()) == 1 and (p.brief or {}).get("accent"):
+        value = f"{value} {p.brief['accent']}"  # tone from this answer + the colour named in the prompt
+    took = {pillar: value, **more} if value is not None else more
+    for key, v in took.items():
+        _g.set_layout(p, v) if key == "layout" else setattr(p.pillars, key, v)
+    # "chọn giúp mình" alone: this pillar; "tông tối, còn lại tuỳ bạn": every other pillar still open but scope
+    picked = pick_defaults(p, [pillar] if not took else [k for k in p.pillars.missing() if k != "scope"]) if pick else []
+    if p.can_advance():
+        p.advance()
+    said = f"Đã ghi {', '.join(GROUP_LABELS[k].lower() for k in took)} từ câu trả lời của bạn." if took else ""
+    if picked:
+        return {"pipeline": p, "notice": " ".join(x for x in (said, _picked_notice(picked, [])) if x)}
+    if value is None:
+        said += f" Mình chưa rõ {GROUP_LABELS[pillar].lower()}, bạn chọn giúp một phương án nhé."
+    return {"pipeline": p, "notice": said.strip()}
 
 
 def grouped_question(p, agent, missing: list[str], note: str | None) -> Question:
@@ -65,6 +206,9 @@ def answer_pillars(p, agent, reader, missing: list[str], answer) -> dict:
             raw = given.get(key)
             if not raw:
                 continue
+            if key != "scope" and asks_to_pick(raw) and agent.interpret(key, raw) is None:
+                took += [x.split(" “")[0] for x in pick_defaults(p, [key])]
+                continue
             if key == "scope":
                 raw = "; ".join(x for x in (p.scope_draft, raw) if x)
             value = (style_in_text(raw, answering=True) if key == "layout" else None) or agent.interpret(key, raw)
@@ -89,12 +233,24 @@ def answer_pillars(p, agent, reader, missing: list[str], answer) -> dict:
                 p.scope_draft = "; ".join(x for x in (p.scope_draft, brief.audience or f"Hành động quan trọng nhất: {brief.primary_cta}") if x)
                 if (v := agent.interpret("scope", p.scope_draft)) is not None:
                     p.pillars.scope, p.scope_draft = v, None
-        else:  # no prompt reader: each missing pillar from the same words, by the rules
+        if brief is None or getattr(reader, "chat", True) is None:
+            # no prompt reader, or one without a model (rules only read hex codes, fonts, the CTA): each pillar
+            # still missing is read from the same words by the consultant's keyword rules
             for key in missing:
+                if key == "scope" or getattr(p.pillars, key):
+                    continue
                 value = (style_in_text(text, answering=True) if key == "layout" else None) or agent.interpret(key, text)
-                if value is not None and key != "scope":
+                if value is not None:
                     _g.set_layout(p, value) if key == "layout" else setattr(p.pillars, key, value)
         took = [GROUP_LABELS[k].lower() for k in missing if getattr(p.pillars, k) and getattr(p.pillars, k) != before[k]]
+        if asks_to_pick(text):  # "nền sáng, còn lại chọn giúp mình": the rest gets this site's defaults
+            picked = pick_defaults(p, [k for k in missing if k != "scope"])
+            if picked:
+                left = p.pillars.missing()
+                if p.can_advance():
+                    p.advance()
+                said = f"Đã ghi {', '.join(took)}. " if took else ""
+                return {"pipeline": p, "notice": said + _picked_notice(picked, left)}
     left = p.pillars.missing()
     if p.can_advance():
         p.advance()
