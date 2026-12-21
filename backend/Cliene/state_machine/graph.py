@@ -788,6 +788,8 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
         answer = interrupt(q.model_dump())
         if isinstance(answer, dict) and answer.get("revise") in Pillars.ORDERED_FIELDS:
             return revise_pillar(p, agent, answer)
+        if (read := answer_pillar(p, agent, pillar, answer)) is not None:  # "chọn giúp mình", several pillars at once
+            return read
         if pillar == "scope":
             # Audience and main action often come in separate messages: judge them together.
             new = str(answer).strip()
@@ -1713,4 +1715,4 @@ class PipelineRunner:
 
 
 # Creative-only B3 steps live in their own module (state_machine/creative_steps.py); imported last, it uses this one.
-from Cliene.state_machine.creative_steps import GROUP_LABELS, answer_pillars, grouped_question, revise_pillar  # noqa: E402,F401
+from Cliene.state_machine.creative_steps import GROUP_LABELS, answer_pillar, answer_pillars, grouped_question, revise_pillar  # noqa: E402,F401

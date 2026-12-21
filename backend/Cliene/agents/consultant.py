@@ -168,24 +168,45 @@ def interpret_surface(answer: str) -> str | None:
     answer = (answer or "").strip()
     if answer in {s.value for s in Surface}:
         return answer
-    return surface_in_text(answer)
+    if named := surface_in_text(answer):
+        return named
+    return Surface.FLAT.value if asks_to_pick(answer) else None  # "chọn giúp mình": the theme's own surface
+
+
+# The user hands the choice back ("chọn giúp mình", "tuỳ bạn", "sao cũng được"): that is an answer, and the
+# Creative B3 step fills it with the defaults for their kind of site (state_machine/creative_steps.pick_defaults).
+# Matched on accent-folded text, so "tùy" / "tuỳ" and typing without diacritics read the same.
+_PICK = re.compile(r"\b(?:chon (?:giup|ho|dum|gium|thay)|(?:ban|chroma|he thong) (?:tu )?chon (?:di|giup|luon)|"
+                   r"tuy (?:ban|chroma|em|anh|chi|he thong)|de (?:ban|chroma|he thong) (?:chon|quyet)|ban quyet|"
+                   r"(?:gi|sao|nao) cung duoc|khong biet chon|chua biet chon|mac dinh|goi y giup|lam theo goi y)\b")
+
+
+def asks_to_pick(text: str) -> bool:
+    return bool(_PICK.search(fold(text or "")))
 
 
 THEME_WORDS = {
-    Theme.EDITORIAL_LUXURY: ["sang trọng", "cao cấp", "luxury", "tĩnh lặng", "tối giản", "showroom", "editorial"],
-    Theme.PRECISION_TECH: ["công nghệ", "hiện đại", "tech", "chuẩn xác", "sắc sảo", "saas"],
-    Theme.WARM_ORGANIC: ["thân thiện", "ấm áp", "gần gũi", "organic", "đời sống", "dễ thương"],
-    Theme.NEO_BRUTALIST: ["cá tính", "táo bạo", "phá cách", "năng động", "brutalist", "nổi loạn"],
+    Theme.EDITORIAL_LUXURY: ["sang trọng", "cao cấp", "luxury", "tĩnh lặng", "tối giản", "showroom", "editorial",
+                             "thanh lịch", "tinh tế", "trang nhã", "quý phái", "đẳng cấp", "elegant", "premium"],
+    Theme.PRECISION_TECH: ["công nghệ", "hiện đại", "tech", "chuẩn xác", "sắc sảo", "saas", "chuyên nghiệp",
+                           "khoa học", "modern"],
+    # everyday words for a soft, gentle feel ("nhẹ nhàng nữ tính") are this theme: rounded, warm, friendly
+    Theme.WARM_ORGANIC: ["thân thiện", "ấm áp", "gần gũi", "organic", "đời sống", "dễ thương", "nhẹ nhàng",
+                         "nữ tính", "dịu dàng", "mềm mại", "ấm cúng", "mộc mạc", "đáng yêu", "xinh xắn", "cute"],
+    Theme.NEO_BRUTALIST: ["cá tính", "táo bạo", "phá cách", "năng động", "brutalist", "nổi loạn", "mạnh mẽ",
+                          "bắt mắt", "gen z", "đường phố"],
 }
 LAYOUT_WORDS = {
     Layout.VISUAL_FIRST: ["hình ảnh", "ảnh lớn", "ít chữ", "visual", "phương án a"],
     Layout.NARRATIVE: ["kể chuyện", "dẫn dắt", "từng bước", "storytelling", "phương án b"],
-    Layout.CATALOG: ["danh mục", "nhiều sản phẩm", "catalog", "dễ chọn", "phương án c"],
+    # prices and choices up front ("cho khách thấy bảng giá ngay"): the catalog direction lists the offer early
+    Layout.CATALOG: ["danh mục", "nhiều sản phẩm", "catalog", "dễ chọn", "phương án c", "bảng giá", "thấy giá",
+                     "xem giá", "so sánh giá", "giá ngay", "báo giá"],
 }
 MODE_WORDS = {
-    Mode.DARK: ["tối", "dark", "đen sang trọng"],
-    Mode.WARM_PAPER: ["ấm", "kem", "giấy", "warm", "dịu mắt"],
-    Mode.LIGHT: ["sáng trong", "trắng", "light", "trong trẻo"],
+    Mode.DARK: ["tối", "dark", "đen sang trọng", "nền tối", "nền đen", "tông tối"],
+    Mode.WARM_PAPER: ["ấm", "kem", "giấy", "warm", "dịu mắt", "nền kem", "nền be"],
+    Mode.LIGHT: ["sáng trong", "trắng", "light", "trong trẻo", "nền sáng", "nền trắng", "tông sáng", "sáng sủa", "tươi sáng"],
 }
 DENSITY_WORDS = {
     Density.AIRY: ["thoáng", "rộng", "airy", "thư thái", "cách xa"],
@@ -196,6 +217,9 @@ COLOR_NAMES = {
     "nâu đất": "#8a4b2a", "nâu": "#7c4a2d", "đỏ": "#c62828", "cam": "#e0661b", "vàng": "#d4a017",
     "xanh lá": "#2e7d32", "xanh rêu": "#5b6b2f", "xanh ngọc": "#0f8f7f", "xanh dương": "#1f5fbf",
     "xanh navy": "#1e3a6b", "hồng": "#d14d72", "đen": "#1a1a1a", "be": "#b89b72",
+    # soft tints people name for gentle pages; the palette engine derives readable text / button ink from them
+    "hồng pastel": "#e48aa8", "hồng phấn": "#e07a9c", "hồng đất": "#b8665e", "tím": "#7b4fb0", "tím pastel": "#a98bd6",
+    "xanh mint": "#3fae8c", "xanh pastel": "#7aa9d6", "xanh da trời": "#3d8fd1",
 }
 DEFAULT_SEED_BY_THEME = {
     Theme.EDITORIAL_LUXURY: "#7a4a2a", Theme.PRECISION_TECH: "#1f5fbf",
@@ -328,8 +352,10 @@ _CTA_VERB = re.compile(r"^\s*((?:mua|đặt|đăng ký|liên hệ|tư vấn|ki�
 def extract_cta(scope: str) -> str | None:
     """'... muốn họ bấm Đặt lịch xem showroom' -> 'Đặt lịch xem showroom'.
     Also a part that is just the action, as when the answer came in pieces: '18-30 tuổi; Mua ngay'."""
-    m = _CTA.search(scope or "")
-    if m:  # "bấm nút Mua ngay": the button's words, not the word "nút"
+    for m in _CTA.finditer(scope or ""):
+        if re.match(r"(?:giúp|hộ|dùm|giùm|thay|đi)\b", m.group(1).strip(), re.I):
+            continue  # "chọn giúp mình" hands a choice back; it is not a button label
+        # "bấm nút Mua ngay": the button's words, not the word "nút"
         text = re.sub(r"^(?:vào\s+)?nút(?:\s+bấm)?\s+", "", m.group(1).strip(), flags=re.I).rstrip("!?")
         return text[:1].upper() + text[1:] if len(text) >= 3 else None
     if b := _CTA_BUTTON.search(scope or ""):
