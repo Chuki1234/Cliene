@@ -21,7 +21,7 @@ from pydantic import BaseModel
 
 from chromaswarm.agents.brief import negates
 from chromaswarm.agents.consultant import Option, fold
-from chromaswarm.engines.presets import Layout, Surface
+from chromaswarm.engines.presets import SURFACE_WORDS, Layout, Surface
 from chromaswarm.state_machine.pipeline_state import Domain
 
 V, N, C = Layout.VISUAL_FIRST, Layout.NARRATIVE, Layout.CATALOG
@@ -296,14 +296,49 @@ def style_in_text(text: str, answering: bool = False) -> str | None:
 _ASKING = re.compile(r"\?|\bla gi\b|\bnghia la\b|\bkhac gi\b|\bkhac nhau\b|\bthe nao\b|\bnhu nao\b|\bra sao\b|\bgiai thich\b")
 
 
+# Materials (presets.Surface, the optional "Chất liệu" choice) in plain words: what it looks like, what it suits, its catch.
+MATERIALS: dict[Surface, tuple[str, str, str, str]] = {
+    Surface.GLASS: ("Liquid Glass (kính mờ)", "các khối trong như tấm kính mờ đặt trên nền có ánh màu, viền sáng mảnh, bo góc lớn",
+                    "ứng dụng, công nghệ tiêu dùng, âm nhạc, trang muốn cảm giác hiện đại và nhẹ",
+                    "Cần ảnh hoặc ánh màu phía sau tấm kính; trang nhiều chữ dài đọc kém hơn."),
+    Surface.CLAY: ("Claymorphism (đất sét)", "các khối tròn đầy như nặn bằng đất sét, bo góc rất lớn, bóng mềm hai lớp",
+                   "trang vui, thân thiện: đồ cho trẻ em, giáo dục, ứng dụng đời sống",
+                   "Không hợp trang sang trọng hay trang nhiều số liệu."),
+    Surface.BRUTAL: ("Neo-brutalism (viền đậm)", "viền đen dày, bóng đổ cứng lệch góc, góc vuông, mảng màu rõ",
+                     "thương hiệu trẻ, cá tính, công cụ sáng tạo",
+                     "Không hợp trang cần cảm giác êm dịu hay cao cấp."),
+    Surface.FLAT: ("Phẳng", "bề mặt phẳng, không thêm hiệu ứng chất liệu; phong cách đã chọn tự quyết bo góc và bóng",
+                   "hầu hết các trang; lựa chọn an toàn khi chưa chắc", ""),
+}
+
+
+def named_materials(text: str) -> list[Surface]:
+    """Materials the text names (Liquid Glass, Claymorphism, kính mờ, đất sét…), in the order they appear."""
+    t = fold(text or "")
+    found = []
+    for surface, words in SURFACE_WORDS.items():
+        hits = [m.start() for w in words for m in re.finditer(rf"(?<![\w-]){re.escape(fold(w))}(?![\w-])", t)]
+        if hits:
+            found.append((min(hits), surface))
+    return [s for _, s in sorted(found)]
+
+
 def explain(message: str) -> str | None:
-    """A question about styles ("Bento là gì?") -> what they are, in plain words; None when it is not one."""
+    """A question about styles or materials ("Bento là gì?", "Claymorphism khác gì Liquid Glass?") -> what they
+    are, in plain words; None when it is not one."""
     if not _ASKING.search(fold(message or "")):
         return None
     named = [STYLES[i] for i in named_styles(message, answering=True)[:3]]
-    if not named:
+    # a style that is itself a material (Glassmorphism, Neo-brutalism) already says it
+    covered = {s.surface or Surface.BRUTAL for s in named if s.material}
+    materials = [m for m in named_materials(message) if m not in covered][:max(0, 3 - len(named))]
+    if not named and not materials:
         return None
-    return " ".join(f"{s.name}: {s.vi[0].lower()}{s.vi[1:]}. Hợp với {s.fits[0].lower()}{s.fits[1:]}. {s.avoid}" for s in named)
+    out = [f"{s.name}: {s.vi[0].lower()}{s.vi[1:]}. Hợp với {s.fits[0].lower()}{s.fits[1:]}. {s.avoid}" for s in named]
+    out += [f"{name}: {what}. Hợp với {fits}. {avoid}".rstrip() for name, what, fits, avoid in (MATERIALS[m] for m in materials)]
+    if materials:
+        out.append("Đây là chất liệu bề mặt, bạn chọn ở mục “Chất liệu” (không bắt buộc).")
+    return " ".join(out)
 
 
 # ------------------------------------------------------------------ B3 question
