@@ -339,6 +339,9 @@ def split_color(value: str, theme: Theme) -> tuple[Mode, str, bool]:
 
 _CTA = re.compile(r"(?:bấm|nhấn|click|chọn|hành động(?:\s+(?:chính|quan trọng nhất|quan trọng))?(?:\s+là)?)"
                   r"\s*[:\-]?\s*[\"“']?([^,.;\"”'\n]{3,48})", re.I)
+# "…; nút Đặt hàng" (the way Chroma's own placeholder writes it): a button's name is capitalised or quoted,
+# so "thích các nút bo tròn" names no button.
+_CTA_BUTTON = re.compile(r"\bnút(?:\s+chính)?(?:\s+là)?\s*[:\-]?\s*(?:[\"“']([^\"”'\n]{3,48})|(?-i:([A-ZÀ-Ỹ][^,.;\"”'\n]{2,47})))", re.I)
 _FILLER = re.compile(r"^\s*(?:mình|tôi|em|anh|chị)?\s*(?:muốn|cần)?\s*(?:làm|xây dựng|tạo)?\s*(?:cho mình|cho tôi)?\s*(?:một|1)?\s*", re.I)
 
 
@@ -352,7 +355,11 @@ def extract_cta(scope: str) -> str | None:
     for m in _CTA.finditer(scope or ""):
         if re.match(r"(?:giúp|hộ|dùm|giùm|thay|đi)\b", m.group(1).strip(), re.I):
             continue  # "chọn giúp mình" hands a choice back; it is not a button label
-        return m.group(1).strip().rstrip("!?")
+        # "bấm nút Mua ngay": the button's words, not the word "nút"
+        text = re.sub(r"^(?:vào\s+)?nút(?:\s+bấm)?\s+", "", m.group(1).strip(), flags=re.I).rstrip("!?")
+        return text[:1].upper() + text[1:] if len(text) >= 3 else None
+    if b := _CTA_BUTTON.search(scope or ""):
+        return (b.group(1) or b.group(2)).strip().rstrip("!?")
     for part in re.split(r"[;\n]", scope or ""):
         if v := _CTA_VERB.match(part):
             text = v.group(1).strip().rstrip("!?")
