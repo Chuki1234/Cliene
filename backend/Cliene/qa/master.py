@@ -231,8 +231,9 @@ async def test_interactions(page: Page, swarm: SwarmOverlay, errors: list[str], 
         if is_button:
             # Clicking the tab / option that is already selected rightly changes nothing.
             selected = await page.evaluate(
-                "(s) => { const e = document.querySelector(s); return !!e && ['aria-selected', 'aria-checked', "
-                "'aria-pressed'].some((a) => e.getAttribute(a) === 'true'); }", sel)
+                "(s) => { const e = document.querySelector(s); return !!e && (['aria-selected', 'aria-checked', "
+                "'aria-pressed'].some((a) => e.getAttribute(a) === 'true') || "
+                "!['', 'false', null].includes(e.getAttribute('aria-current'))); }", sel)
             before = await _probe(page, "domSig")
             url_before = page.url
             document_before = await page.evaluate('() => performance.timeOrigin')
@@ -365,6 +366,7 @@ async def test_breakpoints(page: Page, swarm: SwarmOverlay, prepare=None) -> QaT
                                    detail=f"cách {g['b']} chỉ {g['gap']}px (cần ≥ {MIN_TAP_GAP}px)",
                                    heal=f"{g['a']} {{ margin-inline-end: {MIN_TAP_GAP}px; }}"))
     await page.set_viewport_size(frame.viewport())
+    if prepare:await prepare(page)
     # one finding per (rule, element): a collision seen at 4 widths is one defect
     unique: dict[tuple[str, str], QaFailure] = {}
     for f in fails:

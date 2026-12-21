@@ -711,3 +711,44 @@ def test_ephemeral_blob_assets_do_not_trigger_endless_rebuilds(tmp_path):
     assert result['added']==1
     manifest=json.loads((tmp_path/'SOURCE_MANIFEST.json').read_text())
     assert [r['url']for r in manifest['resources']]==['https://source.test/sound.mp3']
+
+
+def test_responsive_qa_can_hide_selector_but_cannot_replace_verified_document(tmp_path):
+    from Cliene.clone.reference_page import ExperienceMismatch
+    import pytest
+    html="""<form><button name="mode" aria-current="true">Full experience</button>
+      <button name="mode">Quick mode</button></form><h1>Responsive UI</h1><script>
+      addEventListener('resize',()=>{if(innerWidth<600)document.querySelector('form')?.remove()});</script>"""
+    async def run():
+        runtime=LocalBuildRuntime(tmp_path,headed=False)
+        async with async_playwright()as pw:
+            b=await pw.chromium.launch()
+            try:
+                page=await b.new_page(viewport={'width':1440,'height':900});await page.set_content(html)
+                s=runtime._s('responsive');s.source_snapshot=True;s.source_experience={'selected':'Full experience'};s.page=page
+                await runtime._ready_build(s)
+                await page.set_viewport_size({'width':375,'height':812});await page.wait_for_timeout(100)
+                ref=await runtime._ready_build(s)
+                assert ref.expected is None
+                assert any(w['kind']=='responsive-experience-selector-absent'for w in s.network_warnings)
+                # A new document without the selector is still rejected, even at the same mobile size.
+                await page.goto('data:text/html,<h1>Different experience</h1>')
+                with pytest.raises(ExperienceMismatch):await runtime._ready_build(s)
+            finally:await b.close()
+    asyncio.run(run())
+
+
+def test_source_master_qa_validates_restoration_after_real_button_navigation(tmp_path):
+    source=tmp_path/'site';source.mkdir()
+    (source/'index.html').write_text('<button style="width:130px;height:50px" onclick="location.href=\"/target.html\"">Next page</button><h1>Baseline</h1>')
+    (source/'target.html').write_text('<h1>Destination</h1>')
+    server,url=serve(source)
+    async def run():
+        runtime=LocalBuildRuntime(tmp_path/'ws',headed=False)
+        s=runtime._s('source-qa');s.source_snapshot=True
+        try:
+            report=await runtime._hidden_qa(s,url,SimpleNamespace(typography=None),rebuilt=False)
+            assert len(report.tests)==4
+        finally:await runtime.close('source-qa')
+    try:asyncio.run(run())
+    finally:server.shutdown();server.server_close()
