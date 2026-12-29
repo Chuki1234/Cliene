@@ -256,8 +256,9 @@ def said_what(p: PipelineState) -> str:
 
 
 def _what(p: PipelineState, copy: PageCopy, n: int) -> str:
-    """What is sold, under a big word that does not say it: the copywriter's checked headline, else the owner's words."""
-    if not (p.page_copy or {}).get("headline") and _subject.action(p) != "shop" and (what := said_what(p)):
+    """What it is, under a big word that does not say it. A shop: the copywriter's checked headline, else the owner's
+    words. Anything else: the owner's words first ("Mua vé tại Đêm Ven Sông" would lose the date and the place)."""
+    if _subject.action(p) != "shop" and (what := said_what(p)):  # the owner's line carries the date, the place, whom it is for
         return _sentence(what)
     if not (p.page_copy or {}).get("headline") and copy.lang == "vi" and (m := SELLS.search(p.raw_prompt or "")):
         what = m.group(1).strip()
@@ -709,7 +710,8 @@ body:has(.stage) .s-nav .container { max-width: 1600px; padding-inline: clamp(20
 .buy-name { display: flex; flex-wrap: wrap; width: 100%; min-height: 48px; align-items: baseline; justify-content: space-between; column-gap: 16px; padding: 8px 0; border: 0;
   background: none; color: var(--text-secondary); text-align: left; cursor: pointer; transition: color var(--duration) var(--ease), transform var(--duration) var(--ease); }
 .buy-name span { font-family: var(--font-heading); font-weight: 600; font-size: var(--text-display); line-height: 1.12; letter-spacing: -0.03em; }
-.is-rows .buy-name span { font-size: var(--text-h2); }
+.is-rows .buy-name { flex-wrap: nowrap; }
+.is-rows .buy-name span { font-size: var(--text-h2); min-width: 0; }
 .buy-name small { font-size: var(--text-body); font-weight: 600; white-space: nowrap; }
 .buy-name:hover { color: var(--text-primary); opacity: .82; }
 .buy-name[aria-pressed="true"] { color: var(--text-primary); transform: translateX(16px); }

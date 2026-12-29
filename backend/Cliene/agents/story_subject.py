@@ -158,6 +158,8 @@ def prop(p: PipelineState, what: str, items: list) -> list[dict]:
         shape = next((s for s, words in SHAPES.get(what, []) if says(words, about)), "")
         if what == "planet" and (star := next((x for x in PLANETS if says(x[0], i.name)), None)):
             tint, shape = star[1], star[2]
+        if what == "gig" and shape == "acoustic":
+            tint = "#c4854a"  # a wooden guitar is the colour of wood
         big = max(sizes) or 1
         out.append({"kind": "made", "what": what, "tint": tint, "accent": own if own != tint else DEFAULT_ACCENT, "at": n, "of": len(items),
                     "mark": i.name if len(i.name) <= 24 else " ".join(i.name.split()[:3]), "variant": shape, "size": round((sizes[n] / big) ** 0.5, 2) if sizes[n] else 0.5})

@@ -311,15 +311,19 @@ def rule_brief(prompt: str) -> Brief:
 
 def _literal_facts(prompt: str) -> dict:
     """Facts read with exact patterns, with or without an LLM: page, photo source, colour name, CTA."""
-    from Cliene.agents.consultant import COLOR_NAMES, extract_cta
+    from Cliene.agents.consultant import COLOR_NAMES, extract_cta, fold
     low = prompt.lower()
     # A colour name counts only after "màu" ("màu chủ đạo xanh rêu"): "cà phê nâu" is a drink, not a brand colour.
     names = "|".join(re.escape(n) for n in sorted(COLOR_NAMES, key=len, reverse=True) if n != "đen")
     m = re.search(rf"\bmàu\s+(?:(?:chủ đạo|nhấn|thương hiệu|chính)\s+)?(?:là\s+)?({names})\b", low)
+    if m is None and fold(low) == low and (q := re.search(rf"\bmau\s+(?:(?:chu dao|nhan|thuong hieu|chinh)\s+)?(?:la\s+)?({fold(names)})\b", low)):
+        m = next((n for n in COLOR_NAMES if fold(n) == q.group(1)), None)  # a prompt typed without any accent: "mau cam"
+    else:
+        m = m and m.group(1)
     page = next((slug for slug, words in PAGE_WORDS.items()
                  if any(re.search(rf"\b{re.escape(w)}\b", low) for w in words)), None)
     return {"page": page, "assets_said": bool(ASSETS_SAID.search(_norm(prompt))),
-            "named_accent": COLOR_NAMES[m.group(1)] if m else None, "cta": extract_cta(prompt)}
+            "named_accent": COLOR_NAMES[m] if m else None, "cta": extract_cta(prompt)}
 
 
 def read_brief(prompt: str, chat: JSONChat | None) -> Brief | None:

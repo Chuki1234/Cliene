@@ -220,6 +220,9 @@ COLOR_NAMES = {
     # soft tints people name for gentle pages; the palette engine derives readable text / button ink from them
     "hồng pastel": "#e48aa8", "hồng phấn": "#e07a9c", "hồng đất": "#b8665e", "tím": "#7b4fb0", "tím pastel": "#a98bd6",
     "xanh mint": "#3fae8c", "xanh pastel": "#7aa9d6", "xanh da trời": "#3d8fd1",
+    "xanh đậm": "#1f4f9e", "xanh biển": "#2a7fb0", "xanh biển nhạt": "#5fa3c7", "xanh nhạt": "#6aa5cf", "xanh lam": "#1f5fbf", "xanh neon": "#c6ff3d",
+    "vàng chanh": "#d6e02a", "đất nung": "#b5532f", "đỏ gạch": "#a8432f", "đỏ đô": "#7d1f2d", "đỏ rượu": "#7d1f2d", "hồng tím": "#b8479a", "nâu đỏ": "#8a3b26",
+    "xám": "#6b7078",
 }
 DEFAULT_SEED_BY_THEME = {
     Theme.EDITORIAL_LUXURY: "#7a4a2a", Theme.PRECISION_TECH: "#1f5fbf",

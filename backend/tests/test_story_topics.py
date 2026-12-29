@@ -109,3 +109,20 @@ def test_a_cup_holds_only_what_its_line_says():
     from Cliene.state_machine.pipeline_state import PipelineState
     items = [RealItem(name="Ô long sữa", note="thơm trà"), RealItem(name="Trà đào", note="có miếng đào"), RealItem(name="Sữa tươi", note="trân châu nóng")]
     assert [x["variant"] for x in prop(PipelineState(session_id="s"), "cup", items)] == ["", "fruit", "pearls"]
+
+
+def test_the_opening_line_of_an_event_keeps_its_date_and_place_whatever_the_copywriter_wrote():
+    from Cliene.developer.content import build_copy
+    from Cliene.developer.story_stage import _what
+    p = page("t04-events")
+    p.page_copy = {"headline": "Mua vé tại Đêm Ven Sông"}
+    line = _what(p, build_copy(p), 4)
+    assert "14/03/2027" in line and "bến Bạch Đằng" in line
+
+
+def test_the_accent_the_prompt_names_is_read_by_a_rule_even_when_the_model_misses_it():
+    from Cliene.agents.brief import _literal_facts
+    got = {n: _literal_facts(t["p"])["named_accent"] for n, t in TOPICS.items()}
+    assert all(got.values()), got
+    assert got["t01-business"] == "#1f4f9e" and got["t08-sports"] == "#c6ff3d"
+    assert _literal_facts("lam trang ban giay, mau cam")["named_accent"] == "#e0661b"
