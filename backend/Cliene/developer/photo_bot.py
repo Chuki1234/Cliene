@@ -90,7 +90,16 @@ def photo_wishes(state: PipelineState) -> str:
 
 def photo_key(state: PipelineState) -> str:
     src = [photo_wishes(state), state.raw_prompt, (state.brief or {}).get("products"), (state.brief or {}).get("brand"), str(state.domain)]
+    if w := world(state):  # a new concept draws new art (no change to the key of a page without one)
+        src.append([w.get("imagery"), w["art_style"], w["scenes"]])
     return hashlib.sha1(json.dumps(src, ensure_ascii=False, default=str).encode()).hexdigest()[:16]
+
+
+def world(state: PipelineState) -> dict | None:
+    """The approved Creative concept's world (agents/creative_director.World), when it has scenes to draw."""
+    d = state.creative_direction if state.mode != "clone" else None
+    w = (d or {}).get("world")
+    return w if isinstance(w, dict) and w.get("scenes") and w.get("art_style") else None
 
 
 def brief_text(state: PipelineState) -> str:
@@ -218,6 +227,11 @@ class PhotoBot:
         self.generator, self.root = generator, root  # developer/image_gen.py: last resort, saved under uploads/
 
     def __call__(self, state: PipelineState) -> list[dict] | None:
+        w = world(state)
+        if w and w.get("imagery") == "illustration" and self.generator is not None and self.root is not None:
+            # The concept is a drawn world: its scenes, in its one style, are the page's pictures (no stock mixed in).
+            if art := self.generate(state, len(w["scenes"]), w):
+                return art
         found = self.find(state)
         if self.generator is None or self.root is None or (found and len(found) >= MIN_KEEP):
             return found
@@ -255,16 +269,25 @@ class PhotoBot:
             log.warning("photo bot: no item photos (%s)", e)
             return {}
 
-    def generate(self, state: PipelineState, n: int) -> list[dict]:
-        """Images made for the brief when nothing real fits; labelled as AI-generated."""
-        from Cliene.developer.uploads import GENERATED, save
+    def generate(self, state: PipelineState, n: int, w: dict | None = None) -> list[dict]:
+        """Images made for the brief (the concept's scenes, else when nothing real fits); labelled as AI-generated."""
+        w = w if w is not None else world(state)
+        if w:
+            subjects, style = list(w["scenes"])[:max(1, n)], w["art_style"]
+            if w.get("imagery") != "illustration":
+                style = f"Realistic professional photograph, {style}"
+            return self._save(state, self.generator(brief_text(state), subjects, style=style), subjects)
         try:
             plan = self.text.complete_json(SUBJECT_SYSTEM, brief_text(state), max_tokens=300)
             subjects = [x for x in plan.get("subjects", []) if isinstance(x, str) and x.strip()][:n] or [brief_text(state)[:80]]
         except (LLMError, ValueError, TypeError, AttributeError):
             subjects = [brief_text(state)[:80]] * n
+        return self._save(state, self.generator(brief_text(state), subjects), subjects)
+
+    def _save(self, state: PipelineState, images: list[bytes], subjects: list[str]) -> list[dict]:
+        from Cliene.developer.uploads import GENERATED, save
         out = []
-        for data in self.generator(brief_text(state), subjects):
+        for data in images:
             try:
                 up = save(self.root, state.session_id, GENERATED, data, generated=True)
             except ValueError as e:

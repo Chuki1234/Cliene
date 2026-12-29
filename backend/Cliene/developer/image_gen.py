@@ -1,7 +1,8 @@
-"""Last resort for photos (§1.3: never grey boxes): images generated for the brief by an image model.
+"""Images generated for the brief by an image model.
 
-Used only when the photo bot found nothing fitting and there are no curated photos for the topic,
-and only when `CHROMASWARM_IMAGE_MODEL` names an image model (e.g. an OpenRouter model with image
+Two uses: the art of a Creative concept whose pictures are illustrations (`World.imagery`, drawn in
+`World.art_style` so the set shares one look), and the last resort for photos (§1.3: never grey boxes)
+when the photo bot found nothing fitting and there are no curated photos for the topic. Only when `CHROMASWARM_IMAGE_MODEL` names an image model (e.g. an OpenRouter model with image
 output). Generated images are saved like uploads (`uploads/generated-….png`), copied into the app
 at B9 and labelled as AI-generated in content/images.ts — never passed off as real photographs of
 the user's product. Prompts ask for no text, no logos and no real people's likeness.
@@ -21,6 +22,10 @@ log = logging.getLogger(__name__)
 PROMPT = ("Editorial photograph for a website about: {brief}. Subject: {subject}. Natural light, calm composition, "
           "generous negative space, realistic, professional photography, {ratio}. No text, no letters, no logos, "
           "no watermarks, no recognisable real people.")
+# A concept's own world (agents/creative_director.World): every picture in one shared look.
+ART_PROMPT = ("{style}. Scene: {subject}. Artwork for a website about: {brief}. One consistent look across the set, "
+              "rich atmosphere, clear focal point, room for a headline, {ratio}. No text, no letters, no readable signs, "
+              "no logos, no watermarks, no recognisable real people.")
 DATA_URI = re.compile(r"^data:image/(png|jpeg|webp);base64,(.+)$", re.S)
 
 
@@ -48,11 +53,13 @@ class ImageGenerator:
             log.warning("image generation failed: %s", e)
         return None
 
-    def __call__(self, brief: str, subjects: list[str], wide_first: bool = True) -> list[bytes]:
+    def __call__(self, brief: str, subjects: list[str], wide_first: bool = True, style: str = "") -> list[bytes]:
         out = []
         for i, subject in enumerate(subjects):
             ratio = "wide 16:9 frame" if i == 0 and wide_first else "4:5 portrait frame"
-            if data := self.one(PROMPT.format(brief=brief[:300], subject=subject[:120], ratio=ratio)):
+            prompt = (ART_PROMPT.format(style=style[:300], subject=subject[:160], brief=brief[:300], ratio=ratio) if style
+                      else PROMPT.format(brief=brief[:300], subject=subject[:120], ratio=ratio))
+            if data := self.one(prompt):
                 out.append(data)
         return out
 
