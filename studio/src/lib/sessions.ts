@@ -10,7 +10,7 @@ type Nav = { stack: Place[]; pos: number };
 export type SessionRow = {
   id: string; mode: Mode; title: string; step: string; stepNo: number;
   /** The page was handed over at least once: it is in the library, also while it is being refined. */
-  done: boolean; error?: boolean; url?: string | null; thumb?: string | null; score?: number | null; updated_at: string;
+  done: boolean; error?: boolean; url?: string | null; score?: number | null; updated_at: string;
 };
 
 function createStore<T>(key: string, area: () => Storage, server: T, first: () => T) {
@@ -74,7 +74,7 @@ export const useLocalSessions = index.use;
 export function rememberSession(row: Omit<SessionRow, "updated_at">, seen?: string) {
   index.update((rows) => {
     const old = rows.find((r) => r.id === row.id);
-    const next: SessionRow = { ...row, done: row.done || !!old?.done, thumb: row.thumb ?? old?.thumb,
+    const next: SessionRow = { ...row, done: row.done || !!old?.done,
       updated_at: old?.updated_at ?? seen ?? new Date().toISOString() };
     if (old && (Object.keys(next) as (keyof SessionRow)[]).every((k) => (next[k] ?? null) === (old[k] ?? null))) return rows;
     if (old && (old.step !== next.step || old.done !== next.done)) next.updated_at = new Date().toISOString();

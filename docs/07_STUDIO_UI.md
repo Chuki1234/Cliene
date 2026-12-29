@@ -185,3 +185,6 @@ Nút và link đứng riêng cao tối thiểu 44px (nút chuyển section, link
   `cliene-sidebar`. Khi mở phiên, bản trong trình duyệt hiện trước rồi ghép thêm dòng chỉ backend có.
 - Chưa làm (cần đăng nhập): lưu phiên theo user xuống Supabase. Backend vẫn ghi phiên Clone và tin nhắn gửi đi
   vào Supabase như trước, chưa kèm mã user.
+- Ảnh trong thư viện: `GET /sessions/{id}/preview` (`backend/Cliene/previews.py`). Trang được chụp mỗi lần bàn giao
+  (`workspaces/.previews/<id>.jpg`); trang cũ dùng ảnh lần dựng để lại, không có thì mở trang và chụp ngay. Phiên
+  dựng ở git worktree khác vẫn tìm được, ảnh chép về đây. Không có gì để chụp thì hiện biểu tượng của mode.

@@ -44,6 +44,7 @@ from Cliene.developer import photo_search
 from Cliene.design.reference_vision import build_screenshot_reader
 from Cliene.developer.stylist import build_stylist
 from Cliene.qa.section_eye import build_section_eye
+from Cliene import previews
 from Cliene.developer import publish, uploads
 from Cliene.developer.template import app_dir_for, template_zip
 from Cliene.clone.preview import page_preview
@@ -290,6 +291,29 @@ def sketch_shot(session_id: str, name: str) -> Response:
         raise HTTPException(status_code=404, detail="Không có ảnh này.")
     return Response(path.read_bytes(), media_type="application/json" if name == "manifest.json" else "image/jpeg",
                     headers={"Cache-Control": "no-store"})
+
+
+@app.get("/sessions/{session_id}/preview")
+async def session_preview(session_id: str) -> FileResponse:
+    """The finished page's picture in the Studio's library (previews.py). The first request for a page built before
+    pictures were taken may start its app."""
+    path = await previews.preview(WORKSPACES, session_id, viewer.url)
+    if path is None:
+        raise HTTPException(status_code=404, detail="Không có ảnh này.")
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
+
+
+def photograph(session_id: str, snap: dict) -> None:
+    """A page just handed over: take its picture for the library, in the background."""
+    p, kind = snap.get("pipeline"), (snap.get("question") or {}).get("kind")
+    if p is None or not p.preview_url or kind != "handover" or not (WORKSPACES / session_id / "app").is_dir():
+        return
+    task = asyncio.create_task(previews.capture(WORKSPACES, session_id, p.preview_url))
+    PHOTOS.add(task)
+    task.add_done_callback(PHOTOS.discard)
+
+
+PHOTOS: set[asyncio.Task] = set()
 
 
 @app.get("/sessions/{session_id}/page")
@@ -554,6 +578,7 @@ async def resume(session_id: str, value) -> dict:
     await history.record_snapshot(snap)
     await broadcast(session_id, to_message(snap))
     await announce_page(session_id, snap)
+    photograph(session_id, snap)
     return snap
 
 

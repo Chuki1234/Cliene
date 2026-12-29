@@ -245,19 +245,18 @@ function Library({ rows, loading, lead, onOpen, onNew }: {
   );
 }
 
-/** The page's first screen when the build left a picture of it, else the mode's mark. */
+/** The finished page's first screen (backend `previews.py`) over the mode's mark, which shows until it is there. */
 function Thumb({ row }: { row: Row }) {
-  const base = `${BACKEND_HTTP}/sessions/${encodeURIComponent(row.id)}`;
-  const tries = [row.thumb ? `${base}/${row.thumb}` : null, ...(row.mode === "clone" ? [`${base}/sketch/source-01.jpg`, `${base}/sketch/ref-01.jpg`] : [])]
-    .filter((x): x is string => !!x);
-  const [n, setN] = useState(0);
+  const [missing, setMissing] = useState(false);
   const Mark = row.mode === "clone" ? Copy : Sparkles;
   return (
-    <span className="grid aspect-[16/10] w-full place-items-center overflow-hidden border-b border-line bg-surface text-fg-3">
-      {n < tries.length
+    <span className="relative grid aspect-[16/10] w-full place-items-center overflow-hidden border-b border-line bg-surface text-fg-3">
+      <Mark className="size-8" strokeWidth={1.5} aria-hidden />
+      {!missing && (
         // eslint-disable-next-line @next/next/no-img-element -- a screenshot served by the local backend
-        ? <img src={tries[n]} alt="" loading="lazy" onError={() => setN(n + 1)} className="size-full object-cover object-left-top" />
-        : <Mark className="size-8" strokeWidth={1.5} aria-hidden />}
+        <img src={`${BACKEND_HTTP}/sessions/${encodeURIComponent(row.id)}/preview?v=${encodeURIComponent(row.updated_at)}`} alt=""
+          loading="lazy" onError={() => setMissing(true)} className="absolute inset-0 size-full object-cover object-top" />
+      )}
     </span>
   );
 }

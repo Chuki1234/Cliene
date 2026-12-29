@@ -29,12 +29,24 @@ def page_link(session_id: str) -> str:
     return f"{public_base()}/sessions/{session_id}/page"
 
 
+def session_dirs(root: Path, session_id: str) -> list[Path]:
+    """The session's folder here, then in the other git worktrees of this repository: the history is shared, the
+    built files stay where the backend that built them ran. The same session worked on in two of them: the newest."""
+    if not SAFE_SESSION.match(session_id):
+        return []
+    others = [d for d in (root.parent / ".claude" / "worktrees").glob(f"*/workspaces/{session_id}") if d.is_dir()]
+    others.sort(key=lambda d: d.stat().st_mtime, reverse=True)
+    here = root / session_id
+    return [here, *others] if here.is_dir() else others
+
+
 def app_dir(root: Path, session_id: str) -> Path | None:
     """The session's built app, when there is one that can run (scaffold + installed packages)."""
-    if not SAFE_SESSION.match(session_id):
-        return None
-    app = root / session_id / "app"
-    return app if (app / "package.json").exists() and (app / "node_modules").is_dir() else None
+    for folder in session_dirs(root, session_id):
+        app = folder / "app"
+        if (app / "package.json").exists() and (app / "node_modules").is_dir():
+            return app
+    return None
 
 
 class PageViewer:

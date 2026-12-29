@@ -518,14 +518,12 @@ export function PipelineConsole({ session, mode, setMode, known, seen, lead, onS
   const firstUser = items.find((it) => it.kind === "user") as { text: string } | undefined;
   const title = clone?.title || hostOf(clone?.url) || firstUser?.text?.trim().slice(0, 120) || "";
   const handedOver = question?.kind === "handover" || (!!snap?.finished && !!snap.state.preview_url);
-  const heroShot = snap?.state.section_reviews?.hero?.files?.find((f) => f.includes("desktop"));
   // The sidebar and the library list what this browser has seen (lib/sessions.ts).
   useEffect(() => {
     if (!loaded || empty || !title) return;
     rememberSession({ id: session, mode: cloneMode ? "clone" : "creative", title, step, stepNo: stepIdx + 1, done: handedOver,
-      error: !!snap?.state.build_error, url: clone?.url ?? null, score: snap?.state.clone_fidelity ?? null,
-      thumb: heroShot ? `shots/${heroShot}` : null }, seen);
-  }, [loaded, empty, title, session, cloneMode, step, stepIdx, handedOver, snap?.state.build_error, snap?.state.clone_fidelity, clone?.url, heroShot, seen]);
+      error: !!snap?.state.build_error, url: clone?.url ?? null, score: snap?.state.clone_fidelity ?? null }, seen);
+  }, [loaded, empty, title, session, cloneMode, step, stepIdx, handedOver, snap?.state.build_error, snap?.state.clone_fidelity, clone?.url, seen]);
 
   return (
     <>
