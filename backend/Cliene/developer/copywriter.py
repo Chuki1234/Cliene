@@ -24,6 +24,7 @@ import re
 from Cliene.agents.llm import JSONChat, LLMConfig, LLMError, OpenAICompatChat
 from Cliene.agents.knowledge import context as knowledge_context
 from Cliene.developer.content import PageCopy
+from Cliene.developer.creative_copy import quick_name
 from Cliene.developer.real_content import unbacked
 from Cliene.developer.industry import BY_LABEL, pack_for as industry_pack, stray
 from Cliene.engines.presets import THEMES, Theme
@@ -94,8 +95,10 @@ def facts_for(state: PipelineState, base: PageCopy) -> dict:
         "noi_dung_that": state.real_content or {},
         # What the business is (bakery, nail salon…): copy for another kind of shop is sent back
         "nganh": (industry_pack(state) or {}).get("label", ""),
-        "brief_nguoi_dung": {k: v for k, v in (state.brief or {}).items()
-                             if k in ("brand", "audience", "usp", "categories", "products", "quiz_options") and v},
+        # typed without accents, no brand can be told: the shop's own words stand in ("Pho" was cut out of them once)
+        "brief_nguoi_dung": ({"brand": name} if (name := quick_name(state.raw_prompt or "")) else {})
+                            | {k: v for k, v in (state.brief or {}).items()
+                               if k in ("brand", "audience", "usp", "categories", "products", "quiz_options") and v},
         "du_kien": {"so_lieu": [f"{v} {k}" for v, k in base.facts], "gia": [i.price for i in base.items if i.price]},
         # Shops show products in the bento too: those cards are the items, never written separately
         # (the design critic caught a "Bộ sưu tập" filled with service policies).

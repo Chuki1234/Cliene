@@ -137,3 +137,16 @@ def test_the_sky_takes_the_brand_colour_unless_the_brand_is_warm_or_the_idea_is_
     assert branded("dawn", "#8a3b26") is LOOKS["dawn"]
     assert branded("dusk", "#1f4f9e", "từ hoàng hôn tới nửa đêm") is LOOKS["dusk"]
     assert branded("dawn", "#1f4f9e")["sun"] == LOOKS["dawn"]["sun"]
+
+
+def test_a_page_asked_to_be_dark_draws_its_daylight_hours_deep_with_light_words():
+    from Cliene.developer.story_stage import CREAM, LOOKS, branded
+    from Cliene.engines.color import apca_lc, parse_css_color
+    css = lambda c: parse_css_color("rgb(%d, %d, %d)" % tuple(c))[0]  # noqa: E731
+    for hour in ("dawn", "morning", "noon", "dusk"):
+        look = branded(hour, "#0f8f7f", "", dark=True)
+        assert look["ink"] == look["foot"] == CREAM and css(look["top"]).l < 0.45
+        assert all(abs(apca_lc(css(CREAM), css(look[part]))) >= 60 for part in ("top", "low", "floor")), hour
+    for look in (branded("dawn", "#0f8f7f", "", dark=True), branded("night", "#1f4f9e")):  # the opening word lies across the sun
+        assert abs(apca_lc(css(CREAM), css(look["sun"]))) >= 55
+    assert branded("dawn", "#8a3b26", "") is LOOKS["dawn"]  # a page that is not dark keeps its day

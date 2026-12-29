@@ -174,4 +174,6 @@ def test_a_prompt_typed_fast_without_accents_shows_no_request_on_the_page():
     assert [(i.name, i.note) for i in f.items] == [("Pho Nang 02", ""), ("Pho Mua 03", ""), ("Pho Chay 04", ""), ("Pho Dem 01", "")]
     p = state(text)
     assert build_copy(p).brand == "Giay sneaker buoc pho"
+    from Cliene.developer.copywriter import facts_for
+    assert facts_for(p, build_copy(p))["brief_nguoi_dung"]["brand"] == "Giay sneaker buoc pho"  # never a word cut out of it
     assert ("Tên thương hiệu", "đang để tạm “Giay sneaker buoc pho”") in missing.gaps(p)

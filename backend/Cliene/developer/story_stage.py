@@ -103,7 +103,31 @@ def readable(ground: list[int], ink: list[int], least: float = 62) -> list[int]:
 HOUR = {"dawn": 22, "noon": -14, "morning": 0, "dusk": 45, "twilight": 35, "rain": 0}  # how far each hour leans from the brand's hue
 
 
-def branded(name: str, accent: str, prompt: str = "") -> dict:
+COPPER = [206, 104, 48]  # a low sun or moon that light words can still be read on: the opening word lies across it
+DEEP = {"dawn": (0.27, 0.42), "morning": (0.33, 0.48), "noon": (0.37, 0.52), "dusk": (0.25, 0.43)}  # the same hours on a page the owner wants dark
+
+
+def deep(name: str, look: dict) -> dict:
+    """A light hour drawn as a dark page has it: its own hue, a deep sky and ground, light words, the sun still there."""
+    from Cliene.engines.color import oklch_to_srgb, parse_css_color
+    if name not in DEEP:
+        return look
+
+    def at(rgb: list[int], light: float, most: float) -> list[int]:
+        c = parse_css_color(f"rgb({rgb[0]}, {rgb[1]}, {rgb[2]})")[0]
+        return readable([round(v * 255) for v in oklch_to_srgb(type(c)(light, min(c.c, most), c.h))], CREAM)
+    top, low, floor = at(look["top"], DEEP[name][0], 0.07), at(look["low"], DEEP[name][1], 0.08), at(look["floor"], 0.22, 0.03)
+    return {**look, "sun": COPPER, "top": top, "low": low, "floor": floor, "ink": CREAM, "foot": CREAM,
+            "light": {**look["light"], "sunPower": 3.4, "env": 0.42, "rim": 1.4, "ground": "#%02x%02x%02x" % tuple(floor)}}
+
+
+def branded(name: str, accent: str, prompt: str = "", dark: bool = False) -> dict:
+    """The hour in the brand's family; on a dark page also as deep as the page."""
+    look = _branded(name, accent, prompt)
+    return deep(name, look) if dark else look
+
+
+def _branded(name: str, accent: str, prompt: str = "") -> dict:
     """An hour of the day in the family of the brand's colour, as light as it was, its sun left warm: an accountant's
     dawn is blue, not the coffee shop's orange. A warm brand has the day's own colours already; so has a page whose
     words name the sunset. A very bright accent (neon) gets graphite, which lets it shine."""
@@ -119,8 +143,8 @@ def branded(name: str, accent: str, prompt: str = "") -> dict:
         c = parse_css_color(f"rgb({rgb[0]}, {rgb[1]}, {rgb[2]})")[0]
         return [round(v * 255) for v in oklch_to_srgb(type(c)(c.l, min(max(c.c, most * 0.6), most) * share, hue))]
     floor = turn(look["floor"], 0.045)
-    if name == "night":  # an orange lamp would turn a blue ground brown: a pale one, like a full moon
-        look = {**look, "sun": [255, 206, 150], "light": {**look["light"], "sunColor": "#ffe2c4"}}
+    if name == "night":  # an orange lamp would turn a blue ground brown: a pale one
+        look = {**look, "sun": COPPER, "light": {**look["light"], "sunColor": "#ffe2c4"}}
     return {**look, "top": turn(look["top"], 0.075 if name == "noon" else 0.1), "low": turn(look["low"], 0.05), "floor": floor,
             "light": {**look["light"], "ground": "#%02x%02x%02x" % tuple(floor)}}
 
@@ -217,13 +241,14 @@ def stage(p: PipelineState, copy: PageCopy) -> dict | None:
     what = "" if any(models) else _subject.made(p)
     props = _subject.prop(p, what, [items[m.item] for m in ms]) if what else []
     looks, colour, own = [], 0, {}
+    dark = str(p.pillars.color or "").startswith("dark")
     for n, m in enumerate(ms):
         again = n > 0 and m.look == "night" == ms[n - 1].look  # two nights in a row: the second takes its own light
         if props and (m.look in ("studio", "stage", "space") or again):
             own[f"own-{n + 1}"] = own_look(props[n]["tint"], m.look, 1 if n % 2 == 0 else -1)  # its light stands behind the thing
             looks.append(f"own-{n + 1}")
         elif props:
-            own[f"own-{n + 1}"] = turned(branded(m.look, _subject.accent(p), p.raw_prompt or ""), 1 if n % 2 == 0 else -1)
+            own[f"own-{n + 1}"] = turned(branded(m.look, _subject.accent(p), p.raw_prompt or "", dark), 1 if n % 2 == 0 else -1)
             looks.append(f"own-{n + 1}")
         elif m.look == "studio":
             colour += 1
@@ -250,7 +275,7 @@ def stage(p: PipelineState, copy: PageCopy) -> dict | None:
         low = _lowest([t.price for t in real.tickets])
     lead = _what(p, copy, len(rows)) + (f" {'Vé từ' if act == 'ticket' else 'Từ'} {_price(low)}." if low and copy.lang == "vi" else "")
     opening = "studio-0" if first == "studio" else first
-    sky = branded(opening, _subject.accent(p), p.raw_prompt or "") if props and opening in LOOKS else None
+    sky = branded(opening, _subject.accent(p), p.raw_prompt or "", dark) if props and opening in LOOKS else None
     if (not shop or props) and (paler := opening_look(opening, sky)):
         opening, own["own-0"] = "own-0", paler
     return {"word": c.word or copy.brand, "lead": lead, "opening": opening, "ground": _subject.GROUND.get(what, "floor") if props else c.ground, "own": own, "action": act, "list": real.list_name, "terms": real.terms,

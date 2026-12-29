@@ -1112,6 +1112,42 @@
         "hero",
         "collection"
       ]
+    },
+    "baseline": {
+      "home": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
     }
   },
   {
@@ -1136,6 +1172,42 @@
         "hero",
         "collection"
       ]
+    },
+    "baseline": {
+      "home": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
     }
   },
   {
@@ -1160,6 +1232,42 @@
         "hero",
         "collection"
       ]
+    },
+    "baseline": {
+      "landing": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
     }
   },
   {
@@ -1184,6 +1292,42 @@
         "hero",
         "collection"
       ]
+    },
+    "baseline": {
+      "home": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
     }
   },
   {
@@ -1208,6 +1352,42 @@
         "hero",
         "collection"
       ]
+    },
+    "baseline": {
+      "landing": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
     }
   },
   {
@@ -1232,6 +1412,42 @@
         "hero",
         "collection"
       ]
+    },
+    "baseline": {
+      "home": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
     }
   },
   {
@@ -1256,6 +1472,42 @@
         "hero",
         "collection"
       ]
+    },
+    "baseline": {
+      "home": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
     }
   },
   {
@@ -1280,6 +1532,42 @@
         "hero",
         "collection"
       ]
+    },
+    "baseline": {
+      "home": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
     }
   },
   {
@@ -1304,6 +1592,42 @@
         "hero",
         "collection"
       ]
+    },
+    "baseline": {
+      "landing": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
     }
   },
   {
@@ -1328,6 +1652,42 @@
         "hero",
         "collection"
       ]
+    },
+    "baseline": {
+      "home": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
     }
   }
 ]
