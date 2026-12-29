@@ -480,3 +480,32 @@ def test_b10_dynamic_assets_rebuild_but_do_not_bypass_errors_or_budget(tmp_path,
         assert build.attempts==2 and build.recoveries==1
         assert build.log.index('recover')<build.log.index('qa')<build.log.index('handover')
         assert build.log.count('tokens')==2
+
+
+@pytest.mark.parametrize("stale_loads, real", [(0, False), (2, False), (9, True)])
+def test_only_a_mismatch_that_survives_a_fresh_read_is_reported(tmp_path, monkeypatch, stale_loads, real):
+    from types import SimpleNamespace
+
+    from Cliene.build import runtime as rt
+
+    (tmp_path / "content").mkdir()
+    (tmp_path / "content" / "order.ts").write_text("export const ORDER = {};")
+    run, loads, redrawn = rt.LocalBuildRuntime(tmp_path, headed=False), [], []
+
+    async def clean(s):
+        loads.append(1)
+        return ["Hydration failed because …"] if len(loads) <= stale_loads else []
+
+    async def nothing(*_):
+        redrawn.append(1)
+
+    async def no_wait(_):
+        return None
+
+    monkeypatch.setattr(run, "_clean_errors", clean)
+    for name in ("_home", "_ready_build", "_sections_drawn"):
+        monkeypatch.setattr(run, name, nothing)
+    monkeypatch.setattr(rt.asyncio, "sleep", no_wait)
+    s = SimpleNamespace(workspace=SimpleNamespace(root=tmp_path), console_errors=["x"])
+    assert bool(asyncio.run(run._real_mismatch(s))) is real
+    assert bool(redrawn) is (stale_loads == 2)

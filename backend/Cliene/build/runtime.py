@@ -539,6 +539,26 @@ export async function GET() {
             await page.close()
         return found
 
+    async def _real_mismatch(self, s: _Session, tries: int = 3) -> list[str]:
+        """The hydration mismatches that are the page's own. A content file rewritten just before (content/order.ts turns
+        the cart on) can stay stale in the dev server's SSR, on every later load too: the files are touched so that it
+        reads them again. A mismatch still there after that is real."""
+        found: list[str] = []
+        for n in range(tries):
+            if n:
+                for f in (s.workspace.root / "content").glob("*.ts"):
+                    f.touch()
+                await asyncio.sleep(1.5)
+            found = [e for e in await self._clean_errors(s) if _HYDRATION in e]
+            if not found:
+                if n:  # the watched page was drawn from the stale files
+                    await self._home(s)
+                    await self._ready_build(s)
+                    await self._sections_drawn(s)
+                    s.console_errors.clear()
+                return []
+        return found
+
     async def _choice(self, session: str, value: Any) -> None:
         if self.on_choice and isinstance(value, dict):
             asyncio.get_running_loop().create_task(self.on_choice(session, value))
@@ -1101,11 +1121,8 @@ export async function GET() {
         errors = list(s.console_errors)
         if tabs.in_tab(s.page):
             errors = list(dict.fromkeys(errors + await self._clean_errors(s)))
-        elif any(_HYDRATION in e for e in errors):
-            # A content file rewritten just before (content/order.ts turns the cart on) can reach the dev server's
-            # SSR after the browser: a stale-module mismatch. Only a mismatch a fresh load still shows is real.
-            again = await self._clean_errors(s)
-            errors = [e for e in errors if _HYDRATION not in e] + [e for e in again if _HYDRATION in e]
+        if any(_HYDRATION in e for e in errors):
+            errors = [e for e in errors if _HYDRATION not in e] + await self._real_mismatch(s)
         audit = self.root / session / 'artifacts' / 'NETWORK_DEPENDENCIES.json'
         audit.parent.mkdir(parents=True, exist_ok=True)
         audit.write_text(json.dumps({'warnings':s.network_warnings,'blocking_errors':errors},ensure_ascii=False,indent=2))
