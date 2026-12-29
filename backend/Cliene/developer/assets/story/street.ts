@@ -211,7 +211,7 @@ export async function makeStreet(canvas: HTMLCanvasElement, story: Story) {
       renderer.setPixelRatio(1); this.size(960, 720); const box = new THREE.Box3(), mid = new THREE.Vector3(), dim = new THREE.Vector3();
       story.shots.forEach((_, i) => {
         this.draw(i + 1, 1.2, 0); hide.forEach((o) => { o.visible = false; });
-        box.setFromObject(pairs[i].front); box.getCenter(mid); box.getSize(dim); const tall = Math.min(dim.y, 1.9), d = Math.max(tall / 0.8, dim.x / 1.12) / (2 * Math.tan(THREE.MathUtils.degToRad(13))) + dim.z / 2;
+        box.setFromObject(pairs[i].front); box.getCenter(mid); box.getSize(dim); const tall = Math.min(dim.y, 1.9), d = Math.max(tall / 0.8, (dim.x * 0.94 + dim.z * 0.34) / 1.12) / (2 * Math.tan(THREE.MathUtils.degToRad(13))) + dim.z / 2;
         camera.clearViewOffset(); look.set(mid.x, box.min.y + tall / 2, mid.z); camera.position.set(look.x + Math.sin(0.35) * d, look.y + d * 0.16, look.z + Math.cos(0.35) * d); camera.lookAt(look);
         scene.environmentIntensity = 0.7; renderer.toneMappingExposure = 1.05; sun.color.set("#ffffff"); sun.intensity = 3; renderer.render(scene, camera); out.push(canvas.toDataURL("image/webp", 0.9)); hide.forEach((o, k) => { o.visible = seen[k]; });
       });

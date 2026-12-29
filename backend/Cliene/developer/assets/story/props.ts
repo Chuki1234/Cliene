@@ -100,7 +100,7 @@ function cup(p: Prop): Made {
   const flesh = mat(`#${tone(p.tint, 0.1).getHexString()}`, 0.3, { clearcoat: 1 }); for (let i = 0; i < (p.variant === "fruit" ? 11 : 0); i++) { const a = (i / 11) * TAU + r() * 0.3, s = add(g, new THREE.TorusGeometry(0.075, 0.032, 14, 24, Math.PI), flesh, Math.cos(a) * 0.31, 0.1 + r() * 0.16, Math.sin(a) * 0.31); s.rotation.set(r() * 0.5, Math.PI / 2 - a, r() * 3); }
   const label = sheet(768, 384, (c) => { c.fillStyle = "#ffffff"; c.fillRect(0, 0, 768, 384); c.fillStyle = p.accent; c.fillRect(0, 0, 768, 30); c.fillStyle = "#24140f"; write(c, p.mark, 384, 208, 660, 270); });
   add(g, new THREE.CylinderGeometry(rad(0.76) + 0.006, rad(0.42) + 0.006, 0.34, 48, 1, true, -0.85, 1.7), new THREE.MeshStandardMaterial({ map: label, roughness: 0.8 }), 0, 0.59).renderOrder = 5;
-  return { body: g };
+  g.scale.setScalar(0.88); const w = new THREE.Group(); w.add(g); return { body: w };
 }
 
 function cloth(p: Prop): Made {
@@ -155,7 +155,8 @@ function track(p: Prop): Made {
   const pale = luma(p.tint) > 0.5, sign = sheet(1536, 384, (c) => { c.fillStyle = p.tint; c.fillRect(0, 0, 1536, 384); c.fillStyle = pale ? "#14160f" : "#ffffff"; write(c, p.mark, 768, 200, 1300, 300); c.fillStyle = pale ? "#14160f" : "#ffffff"; for (let i = 0; i < 52; i++) if (i % 2) c.fillRect(i * 30, 0, 30, 22); });
   add(g, slab(2.12, 0.46, 0.08, 0.02), mat(tone(p.tint, -0.08), 0.6), 0, 1.26, 0); for (const e of [1, -1]) { const f = add(g, new THREE.PlaneGeometry(2.1, 0.44), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.7 }), 0, 1.26, e * 0.043); if (e < 0) f.rotation.y = Math.PI; }
   for (let i = 0; i < 4; i++) for (const x of [-1.05, 1.05]) { const z = 1.1 - i * 0.75; add(g, new THREE.ConeGeometry(0.07, 0.2, 24), mat(p.accent, 0.6), x, 0.14, z); add(g, slab(0.18, 0.02, 0.18, 0.008), mat(p.accent, 0.6), x, 0.05, z); }
-  return { body: g };
+  g.scale.setScalar(0.8); // the words stand beside it
+  const w = new THREE.Group(); w.add(g); return { body: w };
 }
 
 function shelf(p: Prop): Made {

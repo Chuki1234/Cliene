@@ -100,18 +100,40 @@ def readable(ground: list[int], ink: list[int], least: float = 62) -> list[int]:
     return out
 
 
-def opening_look(name: str) -> dict | None:
+HOUR = {"dawn": 22, "noon": -14, "morning": 0, "dusk": 45, "twilight": 35, "rain": 0}  # how far each hour leans from the brand's hue
+
+
+def branded(name: str, accent: str, prompt: str = "") -> dict:
+    """An hour of the day in the family of the brand's colour, as light as it was, its sun left warm: an accountant's
+    dawn is blue, not the coffee shop's orange. A warm brand has the day's own colours already; so has a page whose
+    words name the sunset. A very bright accent (neon) gets graphite, which lets it shine."""
+    from Cliene.engines.color import oklch_to_srgb, parse_css_color
+    look, brand = LOOKS[name], parse_css_color(accent)[0]
+    if name not in HOUR and name != "night" or 15 <= brand.h <= 95 and brand.l <= 0.85 or _subject.says(r"hoàng hôn|bình minh", prompt):
+        return look
+    share, hue = 0.15 if brand.l > 0.85 else 1, (brand.h + HOUR.get(name, 0)) % 360
+    if 272 <= hue <= 325:  # never the violet every generated page has
+        hue = (brand.h - HOUR.get(name, 0)) % 360 if not 272 <= brand.h <= 325 else brand.h
+
+    def turn(rgb: list[int], most: float) -> list[int]:
+        c = parse_css_color(f"rgb({rgb[0]}, {rgb[1]}, {rgb[2]})")[0]
+        return [round(v * 255) for v in oklch_to_srgb(type(c)(c.l, min(max(c.c, most * 0.6), most) * share, hue))]
+    floor = turn(look["floor"], 0.045)
+    return {**look, "top": turn(look["top"], 0.075 if name == "noon" else 0.1), "low": turn(look["low"], 0.05), "floor": floor,
+            "light": {**look["light"], "ground": "#%02x%02x%02x" % tuple(floor)}}
+
+
+def opening_look(name: str, look: dict | None = None) -> dict | None:
     """The menu stands on the opening's sky for as long as the page is unread: a sky too deep for its dark words is
     made paler, only there. None: it reads as it is."""
-    look = LOOKS[name]
+    look = look or LOOKS[name]
     top = readable(look["top"], look["ink"])
-    return {**look, "top": top} if top != look["top"] else None
+    return {**look, "top": top} if top != LOOKS[name]["top"] else None
 
 
-def turned(name: str, side: int) -> dict:
+def turned(look: dict, side: int) -> dict:
     """A light of the day for a screen whose words stand on the other side: the sun goes behind the thing, never
     behind the words, and the ground the words reach is one they can be read on."""
-    look = LOOKS[name]
     x = 100 - look["x"] if (look["x"] - 50) * side < 0 else look["x"]
     floor = readable(look["floor"], look["ink"])
     return {**look, "x": x if x != 50 else 50 + 18 * side, "r": min(look["r"], 52), "floor": floor, "light": {**look["light"], "ground": "#%02x%02x%02x" % tuple(floor)}}
@@ -199,7 +221,7 @@ def stage(p: PipelineState, copy: PageCopy) -> dict | None:
             own[f"own-{n + 1}"] = own_look(props[n]["tint"], m.look, 1 if n % 2 == 0 else -1)  # its light stands behind the thing
             looks.append(f"own-{n + 1}")
         elif props:
-            own[f"own-{n + 1}"] = turned(m.look, 1 if n % 2 == 0 else -1)
+            own[f"own-{n + 1}"] = turned(branded(m.look, _subject.accent(p), p.raw_prompt or ""), 1 if n % 2 == 0 else -1)
             looks.append(f"own-{n + 1}")
         elif m.look == "studio":
             colour += 1
@@ -226,7 +248,8 @@ def stage(p: PipelineState, copy: PageCopy) -> dict | None:
         low = _lowest([t.price for t in real.tickets])
     lead = _what(p, copy, len(rows)) + (f" {'Vé từ' if act == 'ticket' else 'Từ'} {_price(low)}." if low and copy.lang == "vi" else "")
     opening = "studio-0" if first == "studio" else first
-    if not shop and (paler := opening_look(opening)):
+    sky = branded(opening, _subject.accent(p), p.raw_prompt or "") if props and opening in LOOKS else None
+    if (not shop or props) and (paler := opening_look(opening, sky)):
         opening, own["own-0"] = "own-0", paler
     return {"word": c.word or copy.brand, "lead": lead, "opening": opening, "ground": _subject.GROUND.get(what, "floor") if props else c.ground, "own": own, "action": act, "list": real.list_name, "terms": real.terms,
             "tickets": [{"item": t.name, "price": _price(t.price)} for t in real.tickets],
@@ -710,8 +733,9 @@ body:has(.stage) .s-nav .container { max-width: 1600px; padding-inline: clamp(20
 .buy-name { display: flex; flex-wrap: wrap; width: 100%; min-height: 48px; align-items: baseline; justify-content: space-between; column-gap: 16px; padding: 8px 0; border: 0;
   background: none; color: var(--text-secondary); text-align: left; cursor: pointer; transition: color var(--duration) var(--ease), transform var(--duration) var(--ease); }
 .buy-name span { font-family: var(--font-heading); font-weight: 600; font-size: var(--text-display); line-height: 1.12; letter-spacing: -0.03em; }
+@media (min-width: 1024px) { .buy-picker.is-rows { grid-template-columns: 1fr 1fr; } }
 .is-rows .buy-name { flex-wrap: nowrap; }
-.is-rows .buy-name span { font-size: var(--text-h2); min-width: 0; }
+.is-rows .buy-name span { font-size: var(--text-h2); min-width: 0; text-wrap: balance; }
 .buy-name small { font-size: var(--text-body); font-weight: 600; white-space: nowrap; }
 .buy-name:hover { color: var(--text-primary); opacity: .82; }
 .buy-name[aria-pressed="true"] { color: var(--text-primary); transform: translateX(16px); }

@@ -126,3 +126,14 @@ def test_the_accent_the_prompt_names_is_read_by_a_rule_even_when_the_model_misse
     assert all(got.values()), got
     assert got["t01-business"] == "#1f4f9e" and got["t08-sports"] == "#c6ff3d"
     assert _literal_facts("lam trang ban giay, mau cam")["named_accent"] == "#e0661b"
+
+
+def test_the_sky_takes_the_brand_colour_unless_the_brand_is_warm_or_the_idea_is_a_sunset():
+    from Cliene.developer.story_stage import LOOKS, branded
+    from Cliene.engines.color import parse_css_color
+    hue = lambda c: parse_css_color("rgb(%d, %d, %d)" % tuple(c))[0].h  # noqa: E731
+    for hour in ("dawn", "morning", "noon", "dusk", "night"):
+        assert 180 <= hue(branded(hour, "#1f4f9e")["top"]) <= 272, hour  # blue, never the violet of generated pages
+    assert branded("dawn", "#8a3b26") is LOOKS["dawn"]
+    assert branded("dusk", "#1f4f9e", "từ hoàng hôn tới nửa đêm") is LOOKS["dusk"]
+    assert branded("dawn", "#1f4f9e")["sun"] == LOOKS["dawn"]["sun"]
