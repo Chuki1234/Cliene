@@ -12,8 +12,8 @@ export const STATUS: Record<string, string> = {
 };
 
 /** Clone mode: saved sessions (Supabase, via the backend), newest first. `null` while loading; `[]` when the
- * store is off or empty. Shown in the history sidebar — open one to continue where it was. */
-export function useCloneSessions(): Saved[] | null {
+ * store is off or empty; read again when `refresh` changes (another session opened). Shown in the history sidebar — open one to continue where it was. */
+export function useCloneSessions(refresh: string): Saved[] | null {
   const [rows, setRows] = useState<Saved[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -22,7 +22,7 @@ export function useCloneSessions(): Saved[] | null {
       .then((d) => { if (alive) setRows(d.enabled ? d.sessions ?? [] : []); })
       .catch(() => alive && setRows([]));
     return () => { alive = false; };
-  }, []);
+  }, [refresh]);
   return rows;
 }
 
@@ -42,11 +42,10 @@ export async function savedThread(id: string): Promise<SavedMessage[]> {
 }
 
 // ---------------------------------------------------------------- local persistence (this browser)
-// localStorage can be unavailable (private window, blocked storage): every access is guarded and the Studio
-// works without it — Supabase (via the backend) stays the source the conversation can be rebuilt from.
+// localStorage can be unavailable (private window, blocked storage): every access is guarded.
+// Sessions and conversations: lib/sessions.ts.
 
 const DRAFT_KEY = "chromaswarm-clone-draft";
-const THREAD_KEY = (id: string) => `chromaswarm-clone-thread:${id}`;
 
 /** The link typed in the Clone form but not sent yet. */
 export function loadDraft(): { url: string; owned: boolean } {
@@ -64,25 +63,5 @@ export function saveDraft(url: string, owned: boolean) {
   try {
     if (url) localStorage.setItem(DRAFT_KEY, JSON.stringify({ url, owned }));
     else localStorage.removeItem(DRAFT_KEY);
-  } catch {}
-}
-
-type Kept = { kind: "user" | "assistant"; text: string; tone?: "error" } | { kind: "motion"; report: unknown }
-  | { kind: "analysis" | "brief"; text: string } | { kind: "sketch"; stage: string; result: unknown };
-
-/** A Clone session's conversation as shown (answers, notices, effect card, analysis) — not the live question. */
-export function loadThread(id: string): Kept[] {
-  try {
-    const raw = localStorage.getItem(THREAD_KEY(id));
-    return raw ? (JSON.parse(raw) as Kept[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveThread(id: string, items: { kind: string }[]) {
-  try {
-    const kept = items.filter((it) => ["user", "assistant", "motion", "analysis", "brief", "sketch"].includes(it.kind)).slice(-200);
-    localStorage.setItem(THREAD_KEY(id), JSON.stringify(kept));
   } catch {}
 }

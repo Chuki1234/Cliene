@@ -1,5 +1,5 @@
-import { PipelineConsole } from "@/components/pipeline-console";
+import { StudioShell } from "@/components/studio-shell";
 
 export default function Home() {
-  return <PipelineConsole />;
+  return <StudioShell />;
 }

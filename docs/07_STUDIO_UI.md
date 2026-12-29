@@ -169,3 +169,19 @@ Mọi dialog, menu, bộ chọn và gợi ý trong Studio là của Cliene (`src
 
 `eslint.config.mjs` chặn lại các thành phần của trình duyệt ngoài `components/ui`: `confirm` / `alert` / `prompt`, `<select>`, `<details>`, `<datalist>`, thuộc tính `title` trên thẻ HTML (trừ `iframe`, cần cho trình đọc màn hình) và `input type=date|time|color…`. Hộp chọn file của hệ điều hành (nút “Thêm ảnh…”) vẫn là của máy: trình duyệt không cho trang tự vẽ hộp này.
 Nút và link đứng riêng cao tối thiểu 44px (nút chuyển section, link “Mở…”).
+
+## Sidebar, lịch sử phiên và thư viện (2026-12-29, tham chiếu sidebar của Claude do người dùng gửi)
+
+- `studio-shell.tsx` giữ sidebar và thư viện; `pipeline-console.tsx` chỉ còn một phiên, được gắn lại
+  (`key` = mã phiên) mỗi khi mở phiên khác, không tải lại trang.
+- Trên cùng: thu gọn, quay lại, tiến tới; dưới là bộ đổi Creative / Clone (`mode-switch.tsx`), Phiên mới,
+  Tìm phiên (không phân biệt dấu), Thư viện của bạn; rồi lịch sử theo nhóm Creative / Clone. Không có Projects,
+  Plugins, More. Thu gọn thì các nút này chuyển lên header của trang; điện thoại dùng ngăn kéo.
+- Đổi mode không kết thúc phiên nào: phiên còn trống thì đổi bên tại chỗ, phiên đã có nội dung thì mở phiên
+  mới ở mode kia. Quay lại / tiến tới đi đúng từng phiên (và thư viện), mode đổi theo phiên.
+- Thư viện: phiên của cả hai mode đã tới bàn giao ít nhất một lần; bấm vào mở đúng phiên và kết quả hiện tại.
+- `lib/sessions.ts` (trình duyệt): `cliene-sessions` danh sách phiên, `cliene-thread:<id>` hội thoại (200 mục
+  cuối; đầy bộ nhớ thì bỏ hội thoại lâu không dùng nhất), `cliene-nav` vị trí tới lui (sessionStorage, theo tab),
+  `cliene-sidebar`. Khi mở phiên, bản trong trình duyệt hiện trước rồi ghép thêm dòng chỉ backend có.
+- Chưa làm (cần đăng nhập): lưu phiên theo user xuống Supabase. Backend vẫn ghi phiên Clone và tin nhắn gửi đi
+  vào Supabase như trước, chưa kèm mã user.

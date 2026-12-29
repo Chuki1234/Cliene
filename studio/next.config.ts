@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  devIndicators: { position: "bottom-right" }, // bottom-left covers the sidebar account row
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

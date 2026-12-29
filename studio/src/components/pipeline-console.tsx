@@ -15,8 +15,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Tip } from "@/components/ui/tooltip";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { loadThread, savedThread, saveThread, STATUS, useCloneSessions, type Saved, saveDraft as saveCloneDraft } from "@/components/clone-history";
+import { ModeSwitch } from "@/components/mode-switch";
+import { savedThread, saveDraft as saveCloneDraft } from "@/components/clone-history";
+import { loadThread, rememberSession, saveThread, setSessionMode, touchSession, useSidebarFolded, type Mode } from "@/lib/sessions";
 import { CloneSource, QuestionCard, type Answer, type Question } from "@/components/question-card";
 
 const BACKEND_WS = process.env.NEXT_PUBLIC_BACKEND_WS ?? "ws://localhost:8100";
@@ -154,7 +155,7 @@ type Snapshot = {
 };
 type Source = { title: string; url: string };
 
-type Status = "connecting" | "open" | "closed";
+export type Status = "connecting" | "open" | "closed";
 /** The conversation as the user reads it, oldest first. Questions stay in place once answered. */
 type Item =
   | { kind: "user"; text: string; web?: boolean }
@@ -169,18 +170,6 @@ type Item =
   | { kind: "sketch"; stage: "read" | "built"; result: SketchResult }
   // Clone: the finished page's permanent link (backend /sessions/<id>/page), sent once per finished build.
   | { kind: "page"; text: string; url: string; status?: string | null };
-
-function sessionId(): string {
-  try {
-    const saved = localStorage.getItem("chromaswarm-session");
-    if (saved) return saved;
-    const id = `s-${Date.now().toString(36)}`;
-    localStorage.setItem("chromaswarm-session", id);
-    return id;
-  } catch {
-    return `s-${Date.now().toString(36)}`;
-  }
-}
 
 // Gate keys from the backend (pipeline_state.missing_for_exit) in the user's words.
 const NEEDS: Record<string, string> = {
@@ -208,19 +197,32 @@ function savedProgress(): boolean {
   }
 }
 
-const MODE_KEY = "chromaswarm-mode"; // the mode to open with after "Đổi chế độ" starts a new session
-
-function savedMode(): "creative" | "clone" {
-  try {
-    return localStorage.getItem(MODE_KEY) === "clone" ? "clone" : "creative";
-  } catch {
-    return "creative";
-  }
-}
-
 const sigOf = (s: Snapshot) => (s.question ? `${s.state.step}|${s.question.key}|${s.question.text}` : "");
 
-export function PipelineConsole() {
+/** Lines the backend kept that this browser's copy lacks (sent from another tab, answered while away). */
+function notIn(local: Item[], lines: Item[]): Item[] {
+  const key = (it: Item) => (it.kind === "user" || it.kind === "assistant" ? `${it.kind}|${it.text}` : "");
+  const have = new Map<string, number>();
+  for (const it of local) have.set(key(it), (have.get(key(it)) ?? 0) + 1);
+  return lines.filter((it) => {
+    const n = have.get(key(it)) ?? 0;
+    have.set(key(it), n - 1);
+    return n <= 0;
+  });
+}
+
+/** One session, Creative or Clone. The shell mounts a new one (key = session id) for each session opened. */
+export function PipelineConsole({ session, mode, setMode, known, seen, lead, onStatus }: {
+  session: string; mode: Mode;
+  /** On the empty screen: picks the side; in a running session: opens the other mode beside it. */
+  setMode: (m: Mode) => void;
+  /** Something was already sent in it: opening shows a loading line, not the empty screen. */
+  known: boolean;
+  seen?: string;
+  /** The sidebar's controls, for this header while the sidebar is out of sight. */
+  lead: (withMode: boolean) => React.ReactNode;
+  onStatus: (s: Status) => void;
+}) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [status, setStatus] = useState<Status>("connecting");
   const [busy, setBusy] = useState(false);
@@ -228,24 +230,21 @@ export function PipelineConsole() {
   const [picked, setPicked] = useState<string[]>([]);
   const [searching, setSearching] = useState(false); // a web search answer is on its way
   const [items, setItems] = useState<Item[]>([]);
-  const [activeSession, setActiveSession] = useState<string>();
-  // Local until something is sent: the user can switch Creative <-> Clone freely on the empty screen.
-  const [mode, setMode] = useState<"creative" | "clone">("creative");
-  const [panelOpen, setPanelOpen] = useState(false); // history drawer (phones)
   const [progressOpen, setProgressOpen] = useState(false); // steps panel: beside the thread on wide screens, a drawer below
-  const sessions = useCloneSessions();
+  const folded = useSidebarFolded();
   const wsRef = useRef<WebSocket | null>(null);
   const lastSig = useRef("");
   const lastNote = useRef<string | null>(null);
   const motionShown = useRef(false); // the B2 effect-check report goes into the thread once
   const inspectionShown = useRef(false);
-  const threadRestored = useRef(false); // Clone: the saved conversation is loaded once per page load
+  const threadRestored = useRef(false); // the saved conversation is loaded once per opening
+  const replayed = useRef<Item[]>([]); // the backend's own copy of the chat, sent before the first state
   const analysisShown = useRef(false); // and the top-down analysis
   const briefShown = useRef(false); // and the build team's preparation sheet (CLONE_BRIEF.md)
   const sketchShown = useRef({ read: false, built: false }); // and the sketches (B2 reading, B10 rebuild)
   const endRef = useRef<HTMLDivElement>(null);
   const assetsInUse = busy || !!snap?.running || ["B8", "B9", "B10", "B11"].includes(snap?.state.step ?? "");
-  const assetTools = useAttachments(activeSession, assetsInUse || !!snap?.state.handover_closed,
+  const assetTools = useAttachments(session || undefined, assetsInUse || !!snap?.state.handover_closed,
     assetsInUse ? "Có thể xóa file đã gửi khi Cliene xử lý xong bước hiện tại." : null);
 
   const draft = assetTools.text;
@@ -253,17 +252,24 @@ export function PipelineConsole() {
   const send = (payload: object) => wsRef.current?.send(JSON.stringify(payload));
 
   useEffect(() => {
-    const sid = sessionId();
+    if (!session) return; // server render: the browser knows which session is open
+    const sid = session;
+    replayed.current = [];
     const ws = new WebSocket(`${BACKEND_WS}/ws/session/${sid}`);
     wsRef.current = ws;
     ws.onopen = () => {
       if (wsRef.current !== ws) return;
-      setActiveSession(sid);
       setStatus("open");
-      setMode(savedMode()); // after "Đổi chế độ": open the new session in the chosen mode
       setProgressOpen(savedProgress());
     };
-    ws.onclose = () => { if (wsRef.current === ws) { setActiveSession(sid); setStatus("closed"); } };
+    ws.onclose = () => { 
+      if (wsRef.current !== ws) return;
+      setStatus("closed");
+      if (!threadRestored.current) { // no backend: the conversation can still be read
+        threadRestored.current = true;
+        setItems(loadThread<Item>(sid));
+      }
+    };
     ws.onmessage = (ev) => {
       if (wsRef.current !== ws) return;
       const msg = JSON.parse(ev.data);
@@ -271,11 +277,16 @@ export function PipelineConsole() {
         const s = msg as Snapshot;
         setSnap(s);
         if (!threadRestored.current) {
-          // First state after (re)connecting: a Clone session opened again gets its saved conversation back.
+          // First state after (re)connecting: the session gets its conversation back.
           threadRestored.current = true;
-          if (s.state?.mode === "clone" && s.state.step !== "B1") {
-            const sid = s.state.session_id;
-            const local = loadThread(sid) as Item[];  // this browser's copy first: instant, works without Supabase
+          if (s.state?.mode) setSessionMode(sid, s.state.mode);
+          {
+            // This browser's copy first (instant, no database), then what only the backend has.
+            const kept = loadThread<Item>(sid);
+            const sig = sigOf(s);
+            const local = [...kept.filter((x) => x.kind !== "question" || x.sig !== sig), ...notIn(kept, replayed.current)];
+            const last = local.findLast((x) => x.kind === "assistant");
+            if (last?.kind === "assistant" && last.text === s.notice) lastNote.current = s.notice;
             if (local.length) {
               setItems((it) => [...local, ...it]);
               motionShown.current = local.some((x) => x.kind === "motion");
@@ -284,7 +295,7 @@ export function PipelineConsole() {
               briefShown.current = local.some((x) => x.kind === "brief");
               sketchShown.current = { read: local.some((x) => x.kind === "sketch" && x.stage === "read"),
                                       built: local.some((x) => x.kind === "sketch" && x.stage === "built") };
-            } else {
+            } else if (s.state?.mode === "clone" && s.state.step !== "B1") {
               savedThread(sid).then((rows) => {
                 const restored: Item[] = rows.length
                   ? rows.map((r): Item => (r.role === "user" ? { kind: "user", text: r.text }
@@ -343,9 +354,14 @@ export function PipelineConsole() {
       } else if (msg.type === "chat") {
         const web = msg.web === true;
         if (Array.isArray(msg.picked)) setPicked(msg.picked);  // the photos chosen for the page (developer/photo_search.py)
-        if (msg.text) setItems((it) => [...it, msg.role === "user" ? { kind: "user", text: msg.text, web }
+        const line: Item = msg.role === "user" ? { kind: "user", text: msg.text, web }
           : { kind: "assistant", text: msg.text, sources: Array.isArray(msg.sources) ? msg.sources : undefined,
-              photos: Array.isArray(msg.photos) && msg.photos.length ? msg.photos : undefined }]);
+              photos: Array.isArray(msg.photos) && msg.photos.length ? msg.photos : undefined };
+        if (msg.replay) { // the conversation so far, merged with this browser's copy at the first state
+          if (msg.text) replayed.current.push(line);
+          return;
+        }
+        if (msg.text) setItems((it) => [...it, line]);
         setSearching(msg.role === "user" && web);
         // user echo: the reply is on its way. Cliene's reply: done — an answer to a question ("Bento là gì?")
         // comes with no new state, so waiting for one would leave the composer locked.
@@ -363,7 +379,9 @@ export function PipelineConsole() {
       if (wsRef.current === ws) wsRef.current = null;
       ws.close();
     };
-  }, []);
+  }, [session]);
+
+  useEffect(() => { onStatus(status); }, [status, onStatus]);
 
   const acknowledgeSubmission = assetTools.acknowledge;
   useEffect(() => {
@@ -384,15 +402,13 @@ export function PipelineConsole() {
   }, [items, busy, snap?.state.sections_checked?.length, snap?.state.qa_summary]);
 
   useEffect(() => {
-    if (!panelOpen && !progressOpen) return;
+    if (!progressOpen) return;
     const close = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setPanelOpen(false);
-      if (!wide()) setProgressOpen(false); // on a wide screen the panel is part of the layout, not an overlay
+      if (e.key === "Escape" && !wide()) setProgressOpen(false); // on a wide screen the panel is part of the layout
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [panelOpen, progressOpen]);
+  }, [progressOpen]);
 
   const toggleProgress = () => {
     const next = !progressOpen;
@@ -404,18 +420,20 @@ export function PipelineConsole() {
     }
   };
 
-  // Keep a Clone session's conversation in this browser, so a refresh shows it again (clone-history.tsx).
+  // Keep the conversation in this browser (both modes): a refresh, or coming back to the session, shows it again.
+  const loaded = !!snap;
   useEffect(() => {
-    if (snap?.state.mode === "clone" && items.length) saveThread(snap.state.session_id, items);
-  }, [items, snap?.state.mode, snap?.state.session_id]);
+    if (loaded && items.some((it) => it.kind !== "question")) saveThread(session, items);
+  }, [items, loaded, session]);
 
   const question = snap?.question ?? null;
   const step = snap?.state.step ?? "B1";
   // A Clone session past B1 (its link sent, Cliene reading or building) is never the empty screen, even before
   // its conversation is back after a refresh.
   const clonePastLink = snap?.state.mode === "clone" && snap.state.step !== "B1";
-  const empty = items.length === 0 && (!question || question.kind === "mode") && !clonePastLink;
-  const cloneMode = snap?.state.mode === "clone";
+  const opening = known && !snap && status !== "closed"; // a session with a past, its state still on the way
+  const empty = !opening && items.length === 0 && (!question || question.kind === "mode") && !clonePastLink;
+  const cloneMode = snap ? snap.state.mode === "clone" : !empty && mode === "clone";
   const cloneView = cloneMode || (empty && mode === "clone");  // the tracker follows the switch on the empty screen
   const steps = cloneView ? CLONE_STEPS : STEPS;
   const stepIdx = steps.findIndex((s) => s.id === step);
@@ -438,6 +456,7 @@ export function PipelineConsole() {
       if (consumeText) setDraft("");
       setBusy(true);
       send(payload);
+      touchSession(session);
       return true;
     }
     const id = await assetTools.commit(payload, consumeText);
@@ -446,6 +465,7 @@ export function PipelineConsole() {
     setBusy(true);
     dispatched.current = id;
     send({type: "submission", id});
+    touchSession(session);
     return true;
   };
   const answer = async (a: Answer) => {
@@ -472,42 +492,6 @@ export function PipelineConsole() {
       setItems(it => [...it, {kind: "user", text: a.label}]);
   };
 
-  const chooseMode = (m: "creative" | "clone") => {
-    setMode(m);
-    try {
-      localStorage.setItem(MODE_KEY, m);
-    } catch {}
-  };
-
-  // Switching mode ends the running session: asked in Cliene's own dialog (never the browser's confirm box).
-  const [confirmMode, setConfirmMode] = useState(false);
-  const otherMode = cloneMode ? "creative" : "clone";
-  const otherLabel = otherMode === "clone" ? "Clone (dựng lại từ một trang có sẵn)" : "Creative (dựng từ ý tưởng)";
-  const switchMode = () => {
-    setConfirmMode(false);
-    chooseMode(otherMode);
-    restart();
-  };
-  const changeMode = () => {
-    if (stepIdx > 0) setConfirmMode(true);
-    else switchMode();
-  };
-
-  // Clone history (Supabase): open a saved session in place of the current one.
-  const openSession = (id: string) => {
-    try {
-      localStorage.setItem("chromaswarm-session", id);
-    } catch {}
-    location.reload();
-  };
-
-  const restart = () => {
-    try {
-      localStorage.removeItem("chromaswarm-session");
-    } catch {}
-    location.reload();
-  };
-
   const building = !!snap && !question && (snap.running || snap.finished) && stepIdx >= steps.findIndex((s) => s.id === "B8");
   const lastQuestionIdx = items.map((i) => i.kind).lastIndexOf("question");
 
@@ -532,48 +516,24 @@ export function PipelineConsole() {
 
   const clone = snap?.state.clone;
   const firstUser = items.find((it) => it.kind === "user") as { text: string } | undefined;
-  const current = {
-    id: snap?.state.session_id ?? "",
-    title: clone?.title || hostOf(clone?.url) || firstUser?.text || "Cuộc trò chuyện mới",
-    sub: empty ? "Chưa bắt đầu" : `${cloneMode ? "Clone" : "Creative"} · Bước ${stepIdx + 1}/${steps.length}`,
-  };
+  const title = clone?.title || hostOf(clone?.url) || firstUser?.text?.trim().slice(0, 120) || "";
+  const handedOver = question?.kind === "handover" || (!!snap?.finished && !!snap.state.preview_url);
+  const heroShot = snap?.state.section_reviews?.hero?.files?.find((f) => f.includes("desktop"));
+  // The sidebar and the library list what this browser has seen (lib/sessions.ts).
+  useEffect(() => {
+    if (!loaded || empty || !title) return;
+    rememberSession({ id: session, mode: cloneMode ? "clone" : "creative", title, step, stepNo: stepIdx + 1, done: handedOver,
+      error: !!snap?.state.build_error, url: clone?.url ?? null, score: snap?.state.clone_fidelity ?? null,
+      thumb: heroShot ? `shots/${heroShot}` : null }, seen);
+  }, [loaded, empty, title, session, cloneMode, step, stepIdx, handedOver, snap?.state.build_error, snap?.state.clone_fidelity, clone?.url, heroShot, seen]);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden">
-      <AlertDialog open={confirmMode} onOpenChange={setConfirmMode}>
-        <AlertDialogContent data-swarm-section="confirm-mode" onCloseAutoFocus={(e) => {
-          // opened from code, not a Radix trigger: hand focus back to the button that asked
-          const back = document.querySelector<HTMLElement>('[data-swarm-id="change-mode"]');
-          if (back) { e.preventDefault(); back.focus(); }
-        }}>
-          <AlertDialogTitle>Chuyển sang {otherLabel}?</AlertDialogTitle>
-          <AlertDialogDescription>Phiên hiện tại sẽ dừng lại và Cliene bắt đầu một phiên mới. Phiên Clone đã lưu vẫn mở lại được từ lịch sử.</AlertDialogDescription>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-swarm-id="confirm-mode-cancel" data-swarm-role="button">Ở lại phiên này</AlertDialogCancel>
-            <AlertDialogAction onClick={switchMode} data-swarm-id="confirm-mode-ok" data-swarm-role="button">Bắt đầu phiên mới</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <HistorySidebar open={panelOpen} onClose={() => setPanelOpen(false)} status={status} onRestart={restart} onOpen={openSession}
-        current={current} sessions={sessions} />
-
+    <>
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className={`flex h-14 shrink-0 items-center gap-2 border-b border-line px-2 sm:gap-3 sm:px-4 ${empty ? "md:hidden" : ""}`}>
-          <Button variant="ghost" type="button" onClick={() => setPanelOpen(true)} aria-label="Mở lịch sử phiên" data-swarm-id="open-panel"
-            data-swarm-role="button" className="grid size-10 place-items-center rounded-lg hover:bg-surface md:hidden">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-          </Button>
-          {empty ? (
-            <span className="font-semibold">Cliene</span>
-          ) : (
-            <Button variant="ghost" type="button" onClick={changeMode} data-swarm-id="change-mode" data-swarm-role="button"
-              className="flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm text-fg-2 transition-colors duration-200 hover:bg-surface hover:text-fg">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              Đổi sang {cloneMode ? "Creative" : "Clone"}
-            </Button>
-          )}
-          {!empty && (
-            <span className="hidden whitespace-nowrap rounded-full border border-line px-3 py-1 text-xs text-fg-2 sm:inline">
+        <header className={`flex h-14 shrink-0 items-center gap-2 border-b border-line px-2 sm:gap-3 sm:px-4 ${empty && !folded ? "md:hidden" : ""}`}>
+          {lead(!empty)}
+          {!empty && !folded && (
+            <span className="hidden whitespace-nowrap rounded-full border border-line px-3 py-1 text-xs text-fg-2 md:inline">
               {cloneMode ? "Clone · từ trang có sẵn" : "Creative · từ ý tưởng"}
             </span>
           )}
@@ -591,7 +551,7 @@ export function PipelineConsole() {
         </header>
 
         {empty ? (
-          <EmptyState mode={mode} setMode={chooseMode} status={status}>
+          <EmptyState mode={mode} setMode={setMode} status={status}>
             <div className="stack-cell">
               <div data-hidden={mode !== "creative"} aria-hidden={mode !== "creative"} className="flex flex-col gap-4">
                 <ChatComposer value={draft} onChange={setDraft} onSubmit={() => submit(draft)} disabled={status !== "open" || mode !== "creative"}
@@ -694,10 +654,10 @@ export function PipelineConsole() {
                     <BuildPanel state={snap!.state} notice={snap!.notice} running={snap!.running} />
                   </Assistant>
                 )}
-                {(busy || (working && !building)) && activeActivity < 0 && (
+                {(busy || opening || (working && !building)) && activeActivity < 0 && (
                   // Waiting for Cliene: a live line naming what it is on (a chatbot's "thinking…"), not bare dots.
                   <ActivityBlock key={`wait-${searching ? "web" : step}`} active notes={[]} stepNo={null}
-                    title={searching ? "Tìm kiếm trên mạng" : steps[stepIdx]?.label ?? "Suy nghĩ"} />
+                    title={opening ? "Đang mở phiên" : searching ? "Tìm kiếm trên mạng" : steps[stepIdx]?.label ?? "Suy nghĩ"} />
                 )}
                 {status === "closed" && (
                   <Assistant>
@@ -730,7 +690,7 @@ export function PipelineConsole() {
       {progressOpen && !empty && (
         <ProgressPanel onClose={() => setProgressOpen(false)} snap={snap} stepIdx={stepIdx} steps={steps} clone={cloneView} working={working} />
       )}
-    </div>
+    </>
   );
 }
 
@@ -977,98 +937,6 @@ function EmptyState({ mode, setMode, status, children }: {
     </div>
   );
 }
-
-/** Segmented control with a sliding thumb: the selection moves, the layout never does. */
-function ModeSwitch({ mode, setMode }: { mode: "creative" | "clone"; setMode: (m: "creative" | "clone") => void }) {
-  const opts = [
-    { value: "creative" as const, label: "Creative", hint: "từ ý tưởng" },
-    { value: "clone" as const, label: "Clone", hint: "từ trang có sẵn" },
-  ];
-  return (
-    <div className="relative mx-auto grid w-full max-w-sm grid-cols-2 rounded-full border border-line bg-surface p-1 text-sm" role="radiogroup" aria-label="Chế độ">
-      <span className="seg-thumb absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-elevated shadow-card" aria-hidden
-        style={{ transform: mode === "clone" ? "translateX(100%)" : "translateX(0)" }} />
-      {opts.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={mode === o.value} onClick={() => setMode(o.value)}
-          data-swarm-id={`option-${o.value}`} data-swarm-role="button"
-          className={`relative z-10 flex h-10 items-center justify-center gap-1.5 rounded-full transition-colors duration-200 ${mode === o.value ? "font-medium text-fg" : "text-fg-2 hover:text-fg"}`}>
-          {o.label}<span className="hidden text-fg-3 sm:inline">· {o.hint}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-type Current = { id: string; title: string; sub: string };
-
-/** Left column, as in a chatbot: new session, then the conversations — this one first, then saved Clone sessions. */
-function HistorySidebar({ open, onClose, status, onRestart, onOpen, current, sessions }: {
-  open: boolean; onClose: () => void; status: Status; onRestart: () => void; onOpen: (id: string) => void;
-  current: Current; sessions: Saved[] | null;
-}) {
-  const statusLabel = { open: "Đã kết nối", connecting: "Đang kết nối", closed: "Mất kết nối" }[status];
-  const others = (sessions ?? []).filter((s) => s.id !== current.id).slice(0, 30);
-  return (
-    <>
-      {open && <div className="fixed inset-0 z-30 bg-fg/30 md:hidden" onClick={onClose} aria-hidden />}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col gap-4 border-r border-line bg-bg p-3 transition-transform duration-300 md:static md:w-64 md:translate-x-0 md:bg-surface/60 ${open ? "translate-x-0" : "-translate-x-full"}`}
-        aria-label="Lịch sử phiên" data-swarm-section="history">
-        <div className="flex h-10 items-center justify-between gap-2 px-2">
-          <span className="flex items-center gap-2 font-semibold text-accent"><Logo size={20} /><span className="text-fg">Cliene</span></span>
-          <Button variant="ghost" type="button" onClick={onClose} aria-label="Đóng lịch sử phiên" className="grid size-10 place-items-center rounded-lg hover:bg-surface md:hidden">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-          </Button>
-        </div>
-        <Button variant="outline" type="button" onClick={onRestart} data-swarm-id="restart-session" data-swarm-role="button"
-          className="flex h-11 items-center gap-2 rounded-xl border border-line bg-elevated px-3 text-sm shadow-card transition-colors duration-200 hover:border-line-strong">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-          Phiên mới
-        </Button>
-        <nav aria-label="Các phiên" className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1">
-          <p className="px-2 pb-1 pt-2 text-xs font-medium text-fg-3">Đang mở</p>
-          <div aria-current="page" className="flex flex-col gap-0.5 rounded-lg bg-surface px-3 py-2">
-            <span className="truncate text-sm font-medium">{current.title}</span>
-            <span className="truncate text-xs text-fg-2">{current.sub}</span>
-          </div>
-          <p className="px-2 pb-1 pt-4 text-xs font-medium text-fg-3">Phiên Clone đã lưu</p>
-          {sessions === null ? (
-            <p className="px-3 py-2 text-xs text-fg-3">Đang tải…</p>
-          ) : others.length === 0 ? (
-            <p className="px-3 py-2 text-xs leading-relaxed text-fg-3">Các phiên Clone được lưu tự động và hiện ở đây để mở lại.</p>
-          ) : (
-            <ul className="flex flex-col gap-0.5">
-              {others.map((s) => (
-                <li key={s.id}>
-                  <Tip label={s.url} side="right">
-                  <Button variant="ghost" type="button" onClick={() => onOpen(s.id)} data-swarm-id={`open-session-${s.id}`} data-swarm-role="button"
-                    className="h-auto w-full flex-col items-stretch justify-start gap-0.5 rounded-lg px-3 py-2 text-left transition-colors duration-200 hover:bg-surface">
-                    <span className="truncate text-sm">{s.title || hostOf(s.url) || s.id}</span>
-                    <span className="truncate text-xs text-fg-3">
-                      {STATUS[s.status] ?? s.status}{s.fidelity != null && ` · giống ${Math.round(s.fidelity)}%`} · {ago(s.updated_at)}
-                    </span>
-                  </Button>
-                  </Tip>
-                </li>
-              ))}
-            </ul>
-          )}
-        </nav>
-        <p className="flex items-center gap-2 px-2 text-xs text-fg-2" role="status">
-          <span className={`size-2 rounded-full ${status === "open" ? "dot-live bg-accent" : status === "closed" ? "bg-danger" : "bg-fg-3"}`} />
-          {statusLabel}
-        </p>
-      </aside>
-    </>
-  );
-}
-
-const ago = (iso: string) => {
-  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (min < 1) return "vừa xong";
-  if (min < 60) return `${min} phút trước`;
-  if (min < 60 * 24) return `${Math.round(min / 60)} giờ trước`;
-  return new Date(iso).toLocaleDateString("vi-VN");
-};
 
 /** Right column: where the session is in the 12 steps (toggled from the header; a drawer on narrow screens). */
 function ProgressPanel({ onClose, snap, stepIdx, steps, clone, working }: {
