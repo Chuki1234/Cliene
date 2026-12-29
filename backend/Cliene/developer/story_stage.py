@@ -119,6 +119,8 @@ def branded(name: str, accent: str, prompt: str = "") -> dict:
         c = parse_css_color(f"rgb({rgb[0]}, {rgb[1]}, {rgb[2]})")[0]
         return [round(v * 255) for v in oklch_to_srgb(type(c)(c.l, min(max(c.c, most * 0.6), most) * share, hue))]
     floor = turn(look["floor"], 0.045)
+    if name == "night":  # an orange lamp would turn a blue ground brown: a pale one, like a full moon
+        look = {**look, "sun": [255, 206, 150], "light": {**look["light"], "sunColor": "#ffe2c4"}}
     return {**look, "top": turn(look["top"], 0.075 if name == "noon" else 0.1), "low": turn(look["low"], 0.05), "floor": floor,
             "light": {**look["light"], "ground": "#%02x%02x%02x" % tuple(floor)}}
 
@@ -547,7 +549,7 @@ def _buy_picker(s: Section, c: PageCopy) -> str:
     picture = "pics[MOMENTS.findIndex((m) => m.item === shown.item)] ?? pics[at % MOMENTS.length]" if tickets else "pics[at]"
     drawn = f'''{picture} ? <img key={{shown.id}} className="is-portrait" src={{{picture}}} alt={{shown.item}} width={{960}} height={{720}} />
             : ''' if sized else ""
-    inner = f'''        <div className="buy-picker{" is-rows" if tickets or act != "shop" and max(len(r["name"]) for r in st["moments"]) > 11 else ""}">
+    inner = f'''        <div className="buy-picker{" is-rows" if tickets or act != "shop" and max(len(r["name"]) for r in st["moments"]) > 11 else ""}{" is-half" if st["is3d"] and not st["sampleShoe"] else ""}">
           <h2 className="t-h1 buy-title">{{{_nx._js(title, "picker_title")}}}</h2>
           <ul className="buy-names">
             {{{listing}.map((m, i) => (
@@ -733,13 +735,14 @@ body:has(.stage) .s-nav .container { max-width: 1600px; padding-inline: clamp(20
 .buy-name { display: flex; flex-wrap: wrap; width: 100%; min-height: 48px; align-items: baseline; justify-content: space-between; column-gap: 16px; padding: 8px 0; border: 0;
   background: none; color: var(--text-secondary); text-align: left; cursor: pointer; transition: color var(--duration) var(--ease), transform var(--duration) var(--ease); }
 .buy-name span { font-family: var(--font-heading); font-weight: 600; font-size: var(--text-display); line-height: 1.12; letter-spacing: -0.03em; }
-@media (min-width: 1024px) { .buy-picker.is-rows { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1024px) { .buy-picker:is(.is-rows, .is-half) { grid-template-columns: 1fr 1fr; } }
 .is-rows .buy-name { flex-wrap: nowrap; }
 .is-rows .buy-name span { font-size: var(--text-h2); min-width: 0; text-wrap: balance; }
 .buy-name small { font-size: var(--text-body); font-weight: 600; white-space: nowrap; }
 .buy-name:hover { color: var(--text-primary); opacity: .82; }
 .buy-name[aria-pressed="true"] { color: var(--text-primary); transform: translateX(16px); }
 .buy-name[aria-pressed="true"] span { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 6px; text-underline-offset: 10px; }
+.is-rows .buy-name[aria-pressed="true"] span { text-decoration-thickness: 4px; text-underline-offset: 7px; }
 .buy-pic img { width: 100%; max-width: min(640px, 48svh); min-width: min(100%, 400px); height: auto; margin-inline: auto; animation: buy-step 380ms var(--ease); }
 @keyframes buy-step { from { transform: translateX(32px); } }
 .buy-form { display: grid; gap: 16px; align-content: start; }
@@ -794,7 +797,7 @@ body:has(.stage) .s-nav .container { max-width: 1600px; padding-inline: clamp(20
   .lineup { bottom: 38%; } .lineup .art { height: 27vw; } .lineup .drawn { width: 20vw; height: 20vw; }
   .buy-picker, .size-guide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .compare, .compare-pair { gap: 16px; } .has-own .stage-sun { left: calc(50% + (var(--sx, 50%) - 50%) * .3); }
-  .buy-names { grid-row: auto; } .buy-name[aria-pressed="true"] { transform: none; }
+  .buy-names { grid-row: auto; } .buy-name[aria-pressed="true"] { transform: none; } .is-rows .buy-name span { line-height: 1.4; }
   .buy-title { margin-bottom: 0; } .buy-form .size-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .street-photos { grid-template-columns: 1fr 1fr; gap: 16px; }
   .street-photos h2, .street-1 { grid-column: 1 / -1; grid-row: auto; } .street-2 { grid-column: 1; } .street-photos .street-3 { grid-column: 2; }
