@@ -165,3 +165,13 @@ def test_products_in_the_first_message_are_kept_with_or_without_a_model(tmp_path
 
     kept = asyncio.run(run()).real_content or {}
     assert [i["name"] for i in kept.get("items", [])] == ["Phố Nắng 02", "Phố Mưa 03", "Phố Chạy 04", "Phố Đêm 01"]
+
+
+def test_a_prompt_typed_fast_without_accents_shows_no_request_on_the_page():
+    text = ("lam cho minh trang ban giay sneaker buoc pho nha, co pho nang 02 gia 790k, pho mua 03 gia 950k, pho chay 04 gia 1tr050, "
+            "pho dem 01 gia 890k, muon co 3d xoay xoay cho xin, mau cam")
+    f = facts(text)
+    assert [(i.name, i.note) for i in f.items] == [("Pho Nang 02", ""), ("Pho Mua 03", ""), ("Pho Chay 04", ""), ("Pho Dem 01", "")]
+    p = state(text)
+    assert build_copy(p).brand == "Giay sneaker buoc pho"
+    assert ("Tên thương hiệu", "đang để tạm “Giay sneaker buoc pho”") in missing.gaps(p)

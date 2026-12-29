@@ -428,7 +428,7 @@ def build_copy(state: PipelineState) -> PageCopy:
     from Cliene.developer.site import site_info
     site = site_info(copy, real).model_dump()
     if state.selected_page != "clone":  # Creative: the page's one idea, if it has one (developer/story_stage.py)
-        extra.update(_creative.stage_of(state, copy))
+        extra.update(_creative.stage_of(state, copy, spec))
     return copy.model_copy(update={"order": spec, "routes": dict(state.page_routes), "site": site, **_in_page_links(state), **extra})
 
 
@@ -455,7 +455,7 @@ def _build_copy(state: PipelineState) -> PageCopy:
     # What the business sells (bakery, nail salon…) picks the samples within the domain (developer/industry.py)
     pk = industry_pack(state) or {}
     title = project_title(state.raw_prompt or "Dự án", limit=40).rstrip("…")
-    brand = _creative.named_brand(state.raw_prompt or "") or _brand(title)
+    brand = _creative.named_brand(state.raw_prompt or "") or _creative.quick_name(state.raw_prompt or "") or _brand(title)
     cta = extract_cta(state.pillars.scope or "") or "Liên hệ ngay"
     cta = cta[:1].upper() + cta[1:]
     slogan = next((m.group(1).strip() for a in state.assets if (m := _SLOGAN.match(a.path_or_text))), None)

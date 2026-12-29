@@ -5,9 +5,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { LOOKS } from "@/components/looks";
+import { lettersReady, makeProp, type Made, type Prop } from "@/components/props";
 
 type V3 = [number, number, number];
-export type Model = { kind: "shoe"; skin: string } | { kind: "glb"; src: string } | null;
+export type Model = { kind: "shoe"; skin: string } | { kind: "glb"; src: string } | Prop | null;
 /** One screen of the story. `side`: 1 = the product on the right of the words, -1 = on the left. */
 export type Shot = { look: string; pose: string; side: number; model: Model };
 export type Story = { opening: string; ground: string; shots: Shot[] };
@@ -16,6 +17,8 @@ type Frame = { at: V3; yaw: number; pitch: number; reach: number; shift: [number
 const GAP = 8.5; // each product has its own stretch of ground
 const far = (i: number): V3 => [i * GAP, 0, 0];
 const FOUR: [V3, V3][] = [[[-3.1, 0, -1.3], [-0.95, 0, -4.4]], [[-0.95, 0, -2.7], [-0.8, 0, -1.4]], [[2.7, 0, -1.7], [0.95, 0, -2.9]], [[0.45, 0, 0.6], [0.3, 0, 0.8]]];
+/** Planets hang in the air: on a phone they go down the screen instead of standing behind each other. */
+const SKY: V3[] = [[-0.35, 1.45, -0.8], [0.85, 1, -0.8], [-0.15, 0.35, -0.8], [0.9, -0.4, -0.8], [-0.5, -1.3, -0.8]];
 /** The opening: every product together before they walk apart (wide screens, phones). */
 function near(i: number, n: number, phone: boolean): V3 {
   if (n === 4) return FOUR[i][phone ? 1 : 0];
@@ -33,7 +36,8 @@ function framesOf(story: Story): Frame[] {
 const lerp = THREE.MathUtils.lerp;
 
 export async function makeStreet(canvas: HTMLCanvasElement, story: Story) {
-  const frames = framesOf(story), count = story.shots.length, street = story.ground === "street";
+  await lettersReady(story.shots.map((x) => (x.model?.kind === "made" ? x.model.mark : "")).join(" "));
+  const frames = framesOf(story), count = story.shots.length, crossing = story.ground === "street", street = crossing || story.ground === "road", space = story.ground === "space";
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 1.75 : 2));
@@ -45,7 +49,7 @@ export async function makeStreet(canvas: HTMLCanvasElement, story: Story) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 80);
   const sun = new THREE.DirectionalLight(0xffffff, 3);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.normalBias = 0.02;
+  sun.castShadow = story.ground !== "space"; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 24 });
   scene.add(sun, sun.target);
   const rim = new THREE.DirectionalLight(0xbfd8ff, 1); scene.add(rim, rim.target);
@@ -75,9 +79,9 @@ export async function makeStreet(canvas: HTMLCanvasElement, story: Story) {
   }));
 
   const pairs: { rig: THREE.Group; front: THREE.Group; ghost: THREE.Group; turn: number; x: number }[] = [];
-  const ghosts = new THREE.Group(); scene.add(ghosts);
+  const ghosts = new THREE.Group(); scene.add(ghosts); const moving: { step: NonNullable<Made["step"]>; k: number }[] = [];
   story.shots.forEach((shot, i) => {
-    const turn = shot.pose === "float" ? -0.75 : shot.pose === "stride" ? -0.6 : i % 2 ? -0.25 : -0.5;
+    const turn = shot.model?.kind === "made" ? shot.side * (i % 4 < 2 ? 0.2 : 0.15) : shot.pose === "float" ? -0.75 : shot.pose === "stride" ? -0.6 : i % 2 ? -0.25 : -0.5; // things with words on them face the visitor
     const build = (shadow: boolean) => {
       const rig = new THREE.Group(); let front = new THREE.Group(), x0 = 0;
       if (shot.model?.kind === "shoe" && geo) {
@@ -88,7 +92,8 @@ export async function makeStreet(canvas: HTMLCanvasElement, story: Story) {
         }
       } else if (shot.model?.kind === "glb") {
         const o = own[shot.model.src].clone(); o.traverse((c) => { c.castShadow = c.receiveShadow = shadow; }); front.add(o); rig.add(front);
-      } else rig.add(front);
+      } else if (shot.model?.kind === "made") { const o = makeProp(shot.model, shadow); front.add(o.body); rig.add(front); if (o.step) moving.push({ step: o.step, k: i }); }
+      else rig.add(front);
       return { rig, front, x: x0 };
     };
     const a = build(true); scene.add(a.rig);
@@ -118,7 +123,7 @@ export async function makeStreet(canvas: HTMLCanvasElement, story: Story) {
   };
   const fadeRange = { value: new THREE.Vector2(10, 20) };
   const groundMat = new THREE.MeshStandardMaterial(street ? { map: grain, bumpMap: grain, bumpScale: 1.2, roughness: 0.95, metalness: 0 } : { roughness: 0.9, metalness: 0 }); fade(groundMat, 1, 1);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 60), groundMat); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.position.x = middle; scene.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 60), groundMat); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.position.x = middle; ground.visible = !space; scene.add(ground);
   const deepMat = new THREE.MeshStandardMaterial({ roughness: 1 }); fade(deepMat, 1, 1); // what the wet street reflects: closed off below, so the sky never shows through
   const deep = new THREE.Mesh(new THREE.PlaneGeometry(140, 60), deepMat); deep.rotation.x = -Math.PI / 2; deep.position.set(middle, -1.9, 0); scene.add(deep);
   const stripe = paint(256, 1024, (g) => {
@@ -130,7 +135,10 @@ export async function makeStreet(canvas: HTMLCanvasElement, story: Story) {
   stripes.renderOrder = 1; // both are see-through at the horizon: without an order the ground can be painted over the crossing
   const mx = new THREE.Matrix4(); const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)); const one = new THREE.Vector3(1, 1, 1);
   for (let i = 0; i < 33; i++) stripes.setMatrixAt(i, mx.compose(new THREE.Vector3((i - 9) * 1.9, 0.004, -1.6), flat, one));
-  if (street) scene.add(stripes);
+  if (crossing) scene.add(stripes);
+  const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: small ? 1.6 : 2.2, sizeAttenuation: false, transparent: true, opacity: 0.85, fog: false }), starGeo = new THREE.BufferGeometry(), sky = new Float32Array(2700);
+  for (let i = 0; i < 900; i++) { const u = rnd() * Math.PI * 2, v = rnd() * 2 - 1, q = Math.sqrt(1 - v * v) * 60; sky.set([Math.cos(u) * q, v * 60, Math.sin(u) * q], i * 3); }
+  starGeo.setAttribute("position", new THREE.BufferAttribute(sky, 3)); const stars = new THREE.Points(starGeo, starMat); stars.frustumCulled = false; if (space) scene.add(stars);
 
   // rain: two stacked sheets of streaks falling through each other, plus rings where drops land
   const drops = small ? 500 : 900; const pos = new Float32Array(drops * 6);
@@ -160,7 +168,7 @@ export async function makeStreet(canvas: HTMLCanvasElement, story: Story) {
       const d = Math.max(reach / (half * camera.aspect * room), (reach * 0.62) / (half * 0.8));
       camera.position.set(look.x + Math.sin(yaw) * Math.cos(pitch) * d, look.y + Math.sin(pitch) * d, look.z + Math.cos(yaw) * Math.cos(pitch) * d); camera.lookAt(look);
       camera.setViewOffset(W, H, -n(A.shift[0], B.shift[0]) * W, n(A.shift[1], B.shift[1]) * H, W, H);
-      fadeRange.value.set(d + 1.5, d + 9);
+      fadeRange.value.set(d + 1.5, d + 9); stars.position.copy(camera.position);
 
       sun.position.set(look.x + n(a.sun[0], b.sun[0]), n(a.sun[1], b.sun[1]), look.z + n(a.sun[2], b.sun[2])); sun.target.position.copy(look);
       const box = reach * 1.7; Object.assign(sun.shadow.camera, { left: -box, right: box, top: box, bottom: -box }); sun.shadow.camera.updateProjectionMatrix();
@@ -177,12 +185,14 @@ export async function makeStreet(canvas: HTMLCanvasElement, story: Story) {
         const close = Math.max(0, 1 - Math.abs(s - k - 1)), pose = story.shots[k].pose, u = p.front;
         const run = pose === "stride" ? close : 0, lift = pose === "float" ? close : 0;
         u.rotation.z = run * 0.46 + lift * 0.2; u.rotation.x = lift * -0.14; u.position.x = p.x + run * 0.28; u.position.y = run * 0.2 + lift * (0.34 + Math.sin(t * 1.3) * 0.04);
-        const from = near(k, count, phone), to = far(k);
-        p.rig.position.set(lerp(from[0], to[0], apart), 0, lerp(from[2], to[2], apart)); p.rig.rotation.y = p.turn + turn;
-        p.rig.visible = s > 0.98 || !small4 || k < 4; // four fit a phone's first screen
+        const sky = phone && story.ground === "space" && count > 2; const from = sky ? SKY[k % 5] : near(k, count, phone), to = far(k);
+        p.rig.position.set(lerp(from[0], to[0], apart), lerp(from[1], 0, apart), lerp(from[2], to[2], apart)); p.rig.rotation.y = p.turn + turn;
+        p.rig.visible = s > 0.98 || !small4 || sky || k < 4; // four fit a phone's first screen
         p.ghost.position.copy(p.rig.position); p.ghost.rotation.y = p.rig.rotation.y;
         const g = p.ghost.children[0]; g.position.copy(u.position); g.rotation.copy(u.rotation);
       });
+
+      moving.forEach((m) => { const close = Math.max(0, 1 - Math.abs(s - m.k - 1)); if (close > 0 || s < 1) m.step(t, close); });
 
       const at = wetAt.reduce((m, k) => (Math.abs(s - k) < Math.abs(s - m) ? k : m), wetAt[0] ?? -9);
       const wetRain = Math.max(0, 1 - Math.abs(s - at) * 1.7), rx = look.x; rain.visible = rings.visible = wetRain > 0.01;
@@ -193,6 +203,19 @@ export async function makeStreet(canvas: HTMLCanvasElement, story: Story) {
         rings.instanceMatrix.needsUpdate = true;
       }
       renderer.render(scene, camera);
+    },
+    /** Pictures of the things drawn in code, on nothing, for the parts of the page after the stage. */
+    portraits(): string[] {
+      if (!story.shots.some((x) => x.model?.kind === "made")) return [];
+      const was = [W, H, renderer.getPixelRatio()], hide = [ground, deep, stripes, rain, rings, ghosts, stars], seen = hide.map((o) => o.visible), out: string[] = [];
+      renderer.setPixelRatio(1); this.size(960, 720); const box = new THREE.Box3(), mid = new THREE.Vector3(), dim = new THREE.Vector3();
+      story.shots.forEach((_, i) => {
+        this.draw(i + 1, 1.2, 0); hide.forEach((o) => { o.visible = false; });
+        box.setFromObject(pairs[i].front); box.getCenter(mid); box.getSize(dim); const tall = Math.min(dim.y, 1.9), d = Math.max(tall / 0.8, dim.x / 1.12) / (2 * Math.tan(THREE.MathUtils.degToRad(13))) + dim.z / 2;
+        camera.clearViewOffset(); look.set(mid.x, box.min.y + tall / 2, mid.z); camera.position.set(look.x + Math.sin(0.35) * d, look.y + d * 0.16, look.z + Math.cos(0.35) * d); camera.lookAt(look);
+        scene.environmentIntensity = 0.7; renderer.toneMappingExposure = 1.05; sun.color.set("#ffffff"); sun.intensity = 3; renderer.render(scene, camera); out.push(canvas.toDataURL("image/webp", 0.9)); hide.forEach((o, k) => { o.visible = seen[k]; });
+      });
+      renderer.setPixelRatio(was[2]); this.size(was[0], was[1]); return out;
     },
     /** For a machine that cannot keep up: fewer pixels, softer shadows. */
     light() { renderer.setPixelRatio(1); renderer.setSize(W, H, false); sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; },

@@ -1089,5 +1089,245 @@
         "photo-matches-card": true
       }
     }
+  },
+  {
+    "name": "chu-de-business",
+    "concept": "Chủ đề · business · ý tưởng chung, vật thể 3D",
+    "idea": true,
+    "prompt": "Làm landing page cho Minh Khang, dịch vụ kế toán cho doanh nghiệp nhỏ, chủ doanh nghiệp 30 đến 50 tuổi xem. 1. Dịch vụ: Thành lập công ty, 2.900.000đ, xong giấy tờ trong 5 ngày. Kế toán trọn gói, 1.500.000đ mỗi tháng, có người phụ trách riêng. Quyết toán thuế, 5.000.000đ, làm việc với cơ quan thuế thay bạn. Soát sổ sách, 3.500.000đ, tìm lỗi trước khi bị hỏi. 2. Ý tưởng chung: chồng giấy vơi dần. Đầu trang là một chồng hồ sơ cao, mỗi dịch vụ lấy bớt một phần, cuối trang mặt bàn trống. 3. Màn hình đầu: chồng hồ sơ thật cao trên bàn, hai chữ \"Nhẹ sổ\" thật to, một nút \"Nhận tư vấn\". 4. Từng phần: mỗi màn hình một dịch vụ, một câu, giá và nút. Không xếp thẻ thành lưới. 5. Chuyển động: chồng giấy 3D kéo xoay được, khi cuộn thì vơi dần và ánh sáng từ tối sang sáng. 6. Liên hệ: chọn dịch vụ rồi gửi yêu cầu ngay trên trang. 7. Phong cách: đáng tin, gọn, thoáng. Màu nhấn xanh đậm. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "other",
+      "selected_page": "home",
+      "theme": "precision-tech",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "light #1f4e8c",
+      "margins": "airy",
+      "scope": "Chủ doanh nghiệp nhỏ 30 đến 50 tuổi, muốn họ bấm Nhận tư vấn"
+    },
+    "expect": {
+      "brand": "Minh Khang",
+      "cta": "Nhận tư vấn",
+      "sections": [
+        "hero",
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "chu-de-culture-education",
+    "concept": "Chủ đề · culture-education · ý tưởng chung, vật thể 3D",
+    "idea": true,
+    "prompt": "Làm landing page cho Bảo tàng Gốm Sông Hồng, cho gia đình, học sinh và khách du lịch. 1. Phòng trưng bày: Gốm men ngọc, thế kỷ 11 đến 14, men xanh ngọc, dáng bát và ấm. Gốm hoa lam, thế kỷ 15 đến 17, nền trắng vẽ lam. Gốm men nâu, thế kỷ 13 đến 14, hoa văn khắc. Gốm đương đại, từ 1990 đến nay, dáng tự do. Vé người lớn 60.000đ, học sinh 30.000đ. Mở cửa 8h30 đến 17h, nghỉ thứ Hai. 2. Ý tưởng chung: đi qua bốn căn phòng. Mỗi phòng tắt đèn phòng trước, bật đèn phòng sau, giữa phòng là một chiếc bình. 3. Màn hình đầu: bốn chiếc bình xếp hàng, hai chữ \"Đất lửa\" thật to, một nút \"Đặt vé\". 4. Từng phần: mỗi màn hình một phòng, một câu, niên đại. Không xếp thẻ thành lưới. 5. Chuyển động: bình gốm 3D kéo xoay được, khi cuộn thì men và ánh sáng đổi theo phòng. 6. Đặt vé: chọn ngày và số vé ngay trên trang. 7. Phong cách: tĩnh, ấm, trân trọng hiện vật. Màu nhấn đất nung. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "other",
+      "selected_page": "home",
+      "theme": "editorial-luxury",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "warm-paper #b5532d",
+      "margins": "airy",
+      "scope": "Gia đình, học sinh và khách du lịch, muốn họ bấm Đặt vé"
+    },
+    "expect": {
+      "brand": "Bảo tàng Gốm Sông Hồng",
+      "cta": "Đặt vé",
+      "sections": [
+        "hero",
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "chu-de-ecommerce",
+    "concept": "Chủ đề · ecommerce · ý tưởng chung, vật thể 3D",
+    "idea": true,
+    "prompt": "Làm landing page cho Đồi Sương, bán cà phê hạt rang mới cho người tự pha ở nhà 25 đến 40 tuổi. 1. Sản phẩm: Cầu Đất, 185.000đ, chua thanh, hương hoa. Buôn Hồ, 120.000đ, đậm, hậu ngọt. Lâm Hà, 210.000đ, ngọt mật ong. Khe Sanh, 165.000đ, mùi ca cao. Mỗi gói 250g. 2. Ý tưởng chung: một buổi sáng trên đồi. Trang đi từ sương sớm, nắng lên, trưa đến chiều muộn, mỗi thời điểm là một gói cà phê. 3. Màn hình đầu: cả bốn gói trên nền đồi sương, hai chữ \"Sương tan\" thật to, một nút \"Đặt cà phê\". 4. Từng phần: mỗi màn hình một gói, một câu, giá và nút mua. Không xếp thẻ thành lưới. 5. Chuyển động: gói cà phê 3D kéo xoay được, khi cuộn thì trời và ánh sáng đổi theo giờ. 6. Mua hàng: chọn gói ngay trên trang. 7. Phong cách: mộc, ấm, thoáng. Màu nhấn nâu đỏ. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "ecommerce",
+      "selected_page": "landing",
+      "theme": "warm-organic",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "warm-paper #8a5a2b",
+      "margins": "airy",
+      "scope": "Người tự pha cà phê ở nhà 25 đến 40 tuổi, muốn họ bấm Đặt cà phê"
+    },
+    "expect": {
+      "brand": "Đồi Sương",
+      "cta": "Đặt cà phê",
+      "sections": [
+        "hero",
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "chu-de-events",
+    "concept": "Chủ đề · events · ý tưởng chung, vật thể 3D",
+    "idea": true,
+    "prompt": "Làm landing page cho Đêm Ven Sông, đêm nhạc indie ngoài trời ngày 14/03/2027 tại bến Bạch Đằng, TP.HCM, cho người 18 đến 30 tuổi. 1. Nghệ sĩ: Mây Lang Thang, 17h30, guitar mộc. Trạm Cuối, 19h, dream pop. Hà Vũ, 20h30, giọng hát và piano. The Lặng, 22h, post rock. Vé đứng 350.000đ, vé ngồi bờ sông 650.000đ, vé nhóm 4 người 1.200.000đ. 2. Ý tưởng chung: từ hoàng hôn tới nửa đêm. Trang đi theo giờ diễn, mỗi giờ là một nghệ sĩ. 3. Màn hình đầu: sân khấu bên sông lúc hoàng hôn, hai chữ \"Ven sông\" thật to, một nút \"Mua vé\". 4. Từng phần: mỗi màn hình một nghệ sĩ, một câu, giờ diễn. Không xếp thẻ thành lưới. 5. Chuyển động: sân khấu 3D kéo xoay được, khi cuộn thì trời tối dần và đèn sân khấu đổi màu theo nghệ sĩ. 6. Mua vé: chọn loại vé và số lượng ngay trên trang. 7. Phong cách: sôi động, trẻ, nền tối. Màu nhấn hồng tím. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "other",
+      "selected_page": "home",
+      "theme": "neo-brutalist",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "dark #ff4fa0",
+      "margins": "airy",
+      "scope": "Người trẻ 18 đến 30 tuổi thích nhạc indie, muốn họ bấm Mua vé"
+    },
+    "expect": {
+      "brand": "Đêm Ven Sông",
+      "cta": "Mua vé",
+      "sections": [
+        "hero",
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "chu-de-fashion",
+    "concept": "Chủ đề · fashion · ý tưởng chung, vật thể 3D",
+    "idea": true,
+    "prompt": "Làm landing page cho Lụa Là, váy áo linen may ở Hội An cho phụ nữ 25 đến 40 tuổi. 1. Sản phẩm: Váy Sóng, 890.000đ, linen trắng, dài qua gối. Váy Cát, 950.000đ, linen be, dáng suông. Áo Gió, 590.000đ, xanh nhạt, rộng. Quần Bến, 690.000đ, nâu đất, ống suông. 2. Ý tưởng chung: một ngày có gió. Trang đi từ sáng, trưa, chiều tới tối, gió thổi vải mỗi lúc một khác, mỗi lúc là một món. 3. Màn hình đầu: bốn tấm vải bay trên dây phơi, hai chữ \"Có gió\" thật to, một nút \"Đặt may\". 4. Từng phần: mỗi màn hình một món, một câu, giá và nút mua. Không xếp thẻ thành lưới. 5. Chuyển động: vải 3D bay, kéo xoay được, khi cuộn thì ánh sáng đổi theo giờ. 6. Mua hàng: chọn món và size S, M, L ngay trên trang. 7. Phong cách: nhẹ, nữ tính, nhiều khoảng trắng. Màu nhấn xanh biển nhạt. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "ecommerce",
+      "selected_page": "landing",
+      "theme": "editorial-luxury",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "light #6f8f7a",
+      "margins": "airy",
+      "scope": "Phụ nữ 25 đến 40 tuổi, muốn họ bấm Đặt may"
+    },
+    "expect": {
+      "brand": "Lụa Là",
+      "cta": "Đặt may",
+      "sections": [
+        "hero",
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "chu-de-magazine-blog",
+    "concept": "Chủ đề · magazine-blog · ý tưởng chung, vật thể 3D",
+    "idea": true,
+    "prompt": "Làm trang chủ cho Hẻm, tạp chí online về đời sống Sài Gòn, cho người đọc 22 đến 45 tuổi. 1. Bài trong số mới: Người giữ lửa quán mì đêm, chuyên mục Ăn uống, đọc 8 phút. Những ban công cũ ở quận 5, chuyên mục Kiến trúc, đọc 6 phút. Một ngày theo xe ba gác, chuyên mục Con người, đọc 11 phút. Đi bộ dọc kênh Nhiêu Lộc, chuyên mục Đi bộ, đọc 5 phút. 2. Ý tưởng chung: đi sâu vào một con hẻm. Càng cuộn càng vào sâu, mỗi căn nhà là một bài viết. 3. Màn hình đầu: đầu hẻm lúc chiều, chữ \"Hẻm\" thật to, một nút \"Đọc số mới\". 4. Từng phần: mỗi màn hình một bài, một câu, chuyên mục và nút đọc. Không xếp thẻ thành lưới. 5. Chuyển động: con hẻm 3D, khi cuộn thì đi tới và đèn nhà sáng dần theo tối. 6. Đăng ký nhận số mới qua email ngay trên trang. 7. Phong cách: như báo giấy hiện đại, chữ có chân, dễ đọc. Màu nhấn đỏ gạch. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "other",
+      "selected_page": "home",
+      "theme": "editorial-luxury",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "warm-paper #a23a2a",
+      "margins": "airy",
+      "scope": "Người đọc 22 đến 45 tuổi yêu Sài Gòn, muốn họ bấm Đọc số mới"
+    },
+    "expect": {
+      "brand": "Hẻm",
+      "cta": "Đọc số mới",
+      "sections": [
+        "hero",
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "chu-de-promotional",
+    "concept": "Chủ đề · promotional · ý tưởng chung, vật thể 3D",
+    "idea": true,
+    "prompt": "Làm trang khuyến mãi cho trà sữa Mây Nhỏ, chương trình mua 1 tặng 1 từ 05/01/2027 đến 11/01/2027, cho học sinh sinh viên 15 đến 25 tuổi. 1. Món áp dụng: Ô long sữa, 39.000đ, thơm trà. Trà đào, 35.000đ, có miếng đào. Matcha sữa, 45.000đ, đắng nhẹ. Sữa tươi đường đen, 42.000đ, trân châu nóng. Áp dụng ở quận 1, quận 3 và Thủ Đức, mỗi khách một mã. 2. Ý tưởng chung: rót đầy một ly. Càng cuộn ly càng đầy, mỗi món là một màu trong ly. 3. Màn hình đầu: bốn ly đứng cạnh nhau, hai chữ \"Hai ly\" thật to, một nút \"Nhận mã\". 4. Từng phần: mỗi màn hình một món, một câu, giá. Không xếp thẻ thành lưới. 5. Chuyển động: ly trà sữa 3D kéo xoay được, khi cuộn thì màu nước và nền đổi theo món. 6. Nhận mã: nhập số điện thoại ngay trên trang. 7. Phong cách: vui, tươi, trẻ. Màu nhấn hồng. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "other",
+      "selected_page": "home",
+      "theme": "neo-brutalist",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "light #e0567f",
+      "margins": "airy",
+      "scope": "Học sinh sinh viên 15 đến 25 tuổi, muốn họ bấm Nhận mã"
+    },
+    "expect": {
+      "brand": "Mây Nhỏ",
+      "cta": "Nhận mã",
+      "sections": [
+        "hero",
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "chu-de-sports",
+    "concept": "Chủ đề · sports · ý tưởng chung, vật thể 3D",
+    "idea": true,
+    "prompt": "Làm landing page cho câu lạc bộ chạy bộ Sải Bước ở Hà Nội, cho người 22 đến 45 tuổi mới bắt đầu. 1. Buổi chạy: Hồ Tây, thứ Ba 5h30, 8km, chạy nhẹ. Thống Nhất, thứ Năm 19h, chạy biến tốc. Long Biên, thứ Bảy 6h, 12km, chạy qua cầu. Ba Vì, Chủ nhật 5h, 21km, chạy dốc. Phí thành viên 200.000đ mỗi tháng, buổi đầu miễn phí. 2. Ý tưởng chung: một đường chạy dài. Cuộn trang là chạy trên đường, số km tăng dần, mỗi chặng là một buổi chạy. 3. Màn hình đầu: vạch xuất phát lúc trời chưa sáng, hai chữ \"Chạy đi\" thật to, một nút \"Chạy thử\". 4. Từng phần: mỗi màn hình một buổi, một câu, giờ và quãng đường. Không xếp thẻ thành lưới. 5. Chuyển động: đường chạy 3D, khi cuộn thì tiến tới và trời sáng dần. 6. Đăng ký: chọn buổi chạy ngay trên trang. 7. Phong cách: mạnh, năng lượng, thoáng. Màu nhấn xanh neon. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "other",
+      "selected_page": "home",
+      "theme": "neo-brutalist",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "dark #c6f432",
+      "margins": "airy",
+      "scope": "Người 22 đến 45 tuổi muốn bắt đầu chạy bộ, muốn họ bấm Chạy thử"
+    },
+    "expect": {
+      "brand": "Sải Bước",
+      "cta": "Chạy thử",
+      "sections": [
+        "hero",
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "chu-de-technology",
+    "concept": "Chủ đề · technology · ý tưởng chung, vật thể 3D",
+    "idea": true,
+    "prompt": "Làm landing page cho Kiểm Kho AI, phần mềm đếm hàng tồn bằng camera điện thoại, cho chủ cửa hàng tạp hóa 28 đến 50 tuổi. 1. Tính năng: Quét kệ hàng, đưa camera qua kệ là ra số lượng. Báo sắp hết, nhắn trước khi kệ trống. Báo cáo cuối ngày, gửi qua Zalo. Gợi ý nhập hàng, theo số đã bán trong tuần. Giá: miễn phí tới 100 mặt hàng, 199.000đ mỗi tháng không giới hạn. 2. Ý tưởng chung: một kệ hàng tự đếm. Trang đi từ sáng mở cửa tới tối đóng cửa, mỗi lúc phần mềm làm một việc trên cùng cái kệ. 3. Màn hình đầu: kệ hàng đầy và một vệt sáng quét qua, hai chữ \"Khỏi đếm\" thật to, một nút \"Dùng thử\". 4. Từng phần: mỗi màn hình một tính năng, một câu. Không xếp thẻ thành lưới. 5. Chuyển động: kệ hàng 3D kéo xoay được, khi cuộn thì vệt quét chạy và hàng trên kệ vơi, đầy. 6. Đăng ký dùng thử ngay trên trang. 7. Phong cách: hiện đại, công nghệ, nền tối. Màu nhấn xanh ngọc. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "saas",
+      "selected_page": "landing",
+      "theme": "precision-tech",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "dark #2fd3b0",
+      "margins": "airy",
+      "scope": "Chủ cửa hàng tạp hóa 28 đến 50 tuổi, muốn họ bấm Dùng thử"
+    },
+    "expect": {
+      "brand": "Kiểm Kho AI",
+      "cta": "Dùng thử",
+      "sections": [
+        "hero",
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "chu-de-web-interactive",
+    "concept": "Chủ đề · web-interactive · ý tưởng chung, vật thể 3D",
+    "idea": true,
+    "prompt": "Làm trang web tương tác Quỹ Đạo, giới thiệu Hệ Mặt Trời cho học sinh 11 đến 15 tuổi. 1. Hành tinh: Sao Thủy, đường kính 4.879 km, một năm dài 88 ngày. Trái Đất, đường kính 12.742 km, một năm dài 365 ngày. Sao Hỏa, đường kính 6.779 km, một năm dài 687 ngày. Sao Mộc, đường kính 139.820 km, một năm dài 12 năm Trái Đất. Sao Thổ, đường kính 116.460 km, vành đai bằng băng và đá. 2. Ý tưởng chung: một chuyến bay ra xa Mặt Trời. Cuộn trang là bay qua từng hành tinh, càng xa trời càng tối. 3. Màn hình đầu: Mặt Trời và các hành tinh xếp hàng, hai chữ \"Cất cánh\" thật to, một nút \"Bắt đầu bay\". 4. Từng phần: mỗi màn hình một hành tinh, một câu, đường kính. Không xếp thẻ thành lưới. 5. Chuyển động: hành tinh 3D kéo xoay được, khi cuộn thì bay từ hành tinh này sang hành tinh kia. 6. Tương tác: chọn hai hành tinh để so kích thước ngay trên trang. 7. Phong cách: tò mò, rộng, nền vũ trụ tối. Màu nhấn cam. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "other",
+      "selected_page": "home",
+      "theme": "precision-tech",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "dark #ff8a3d",
+      "margins": "airy",
+      "scope": "Học sinh 11 đến 15 tuổi và thầy cô, muốn họ bấm Bắt đầu bay"
+    },
+    "expect": {
+      "brand": "Quỹ Đạo",
+      "cta": "Bắt đầu bay",
+      "sections": [
+        "hero",
+        "collection"
+      ]
+    }
   }
 ]

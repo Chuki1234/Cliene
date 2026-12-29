@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 
-from Cliene.agents.consultant import extract_cta, project_title
+from Cliene.agents.consultant import extract_cta, fold, project_title
 from Cliene.developer.content import HEADLINE, Item, PageCopy, nav_links
 from Cliene.developer.industry import RULES as _INDUSTRY
 from Cliene.developer.real_content import (
@@ -39,7 +39,7 @@ PLACES = {"hà nội", "sài gòn", "đà nẵng", "đà lạt", "huế", "hội
 CAMEL = re.compile(r"\b((?:[A-Z][a-z]+[A-Z][A-Za-z]+|[A-Z]{2,}[a-z][A-Za-z]*)(?:\.(?:com|net|vn|io|co|shop|store|app)(?:\.vn)?)?)\b")
 
 
-def _capital_run(rest: str) -> str | None:
+def _capital_run(rest: str, skip: int = 3) -> str | None:
     words, lower_skipped = [], 0
     for raw in rest.split():
         w = raw.strip(",.;:!?()“”\"'")
@@ -52,7 +52,7 @@ def _capital_run(rest: str) -> str | None:
             if raw[-1:] in ",.;:!?)”\"'" or len(words) == 6:
                 break
             continue
-        if words or w.lower() in _STOPS or lower_skipped == 3:
+        if words or w.lower() in _STOPS or lower_skipped == skip:
             break
         lower_skipped += 1  # "tiệm *bánh* tên …", "quán *cà phê* …": what it is, before its name
     name = " ".join(words)
@@ -62,7 +62,7 @@ def _capital_run(rest: str) -> str | None:
 def named_brand(prompt: str) -> str | None:
     """The brand the prompt names ("tên Mộc Trà", "quán cà phê Gác Nhỏ", "StockPilot"), whole and exact;
     None when it names none (the B4 form or the brief gives it then)."""
-    text = prompt or ""
+    text = re.split(r"(?:^|\s)1[.)]\s", prompt or "")[0]  # what comes in the numbered list is content, not the name
     if m := _QUOTED.search(text):
         return m.group(1).strip()
     for m in _INTRO.finditer(text):
@@ -75,14 +75,44 @@ def named_brand(prompt: str) -> str | None:
     # "Làm landing page cho Bước Phố, bán sneaker": two capitalised words at least ("cho Sinh viên" is no name)
     if (m := _MADE_FOR.search(text)) and (name := _capital_run(text[m.end():])) and " " in name:
         return name
-    return None
+    return _opening_name(text)
+
+
+def _opening_name(text: str) -> str | None:
+    """The name the first clause ends on: "Làm trang chủ cho Hẻm, …", "… cho câu lạc bộ chạy bộ Sải Bước ở Hà Nội, …",
+    "… cho Bảo tàng Gốm Sông Hồng, …" (a capitalised kind of place belongs to the name)."""
+    clause = re.split(r"[,.\n]", text.strip())[0]
+    if not re.match(r"làm\s", clause, re.I) or "," not in text:
+        return None
+    made = re.search(r"\scho\s+(.+)$", clause)
+    whole = made.group(1).split() if made else []
+    if 0 < len(whole) <= 6 and whole[0][:1].isupper() and not _STOPS & {w.lower() for w in whole}:
+        if sum(w[:1].isupper() for w in whole) * 2 >= len(whole) and (len(whole) != 2 or whole[1][:1].isupper()):
+            return " ".join(whole)
+    rest = " ".join(whole) if made else re.sub(r"^làm\s+(?:landing page|trang(?: web| chủ)?|web(?:site)?)\s*", "", clause, flags=re.I)
+    name = _capital_run(rest, 6)
+    return name if name and " " in name and name.lower() != "việt nam" else None
+
+
+_ORDER = re.compile(r"^(?:(?:minh|em|toi|anh|chi|ad|ban)\s+)?(?:(?:muon|can|nho|giup)\s+)?(?:lam|tao|thiet ke|dung|viet)\s+(?:cho\s+(?:minh|em|toi|anh|chi|shop)\s+)?(?:mot\s+|1\s+|cai\s+)?"
+                    r"(?:landing page|trang web|website|trang|web|page)\s+(?:ban hang\s+)?(?:(?:ban|cho|ve|gioi thieu)\s+)?")
+
+
+def quick_name(prompt: str) -> str | None:
+    """A prompt typed without accents names no brand a rule can tell from the rest: what it asks for, without the
+    asking ("lam cho minh trang ban giay sneaker buoc pho nha, …" -> "Giay sneaker buoc pho"). Accented ones: None."""
+    first = re.split(r"[,.\n]", (prompt or "").strip())[0]
+    if fold(first) != first.lower() or not (m := _ORDER.match(fold(first))):
+        return None
+    words = re.sub(r"\s+(?:nha|nhe|di|voi|a|oi|giup|dum)$", "", first[m.end():].strip(), flags=re.I).split()[:6]
+    return " ".join(words)[:1].upper() + " ".join(words)[1:] if words else None
 
 
 def site_name(state: PipelineState) -> str:
     """The name of the site for the tab title, DESIGN.md and PRODUCT.md: the brand the user gave (brief,
     B4 form, prompt), else a short title of the project — never the opening of the prompt cut mid-sentence."""
     return ((state.brief or {}).get("brand") or (state.real_content or {}).get("brand")
-            or named_brand(state.raw_prompt or "") or project_title(state.raw_prompt or "Dự án", limit=40).rstrip("…"))
+            or named_brand(state.raw_prompt or "") or quick_name(state.raw_prompt or "") or project_title(state.raw_prompt or "Dự án", limit=40).rstrip("…"))
 
 
 def lead_photo(pool: list[str], text: str, domain) -> list[str]:
@@ -295,14 +325,18 @@ def order_sizes(state: PipelineState) -> list[str]:
     return [] if state.selected_page == "clone" else sizes_for(state)
 
 
-def stage_of(state: PipelineState, copy: PageCopy) -> dict:
+def stage_of(state: PipelineState, copy: PageCopy, spec=None) -> dict:
     """The screens of a page built on one idea, and the credits its sample shoe and photos ask for."""
     from Cliene.developer.story_stage import credits, stage
     if not (st := stage(state, copy)):
         return {}
-    nav = [("Các đôi" if st["foot"] else "Sản phẩm", f"/#{st['moments'][0]['id']}"), ("Chọn mua", "/#collection"),
+    act = st["action"]
+    second = {"shop": "Chọn mua", "ticket": "Chọn vé", "code": "Nhận mã", "read": "Mục lục", "explore": "So kích thước"}.get(act, copy.cta)
+    nav = [("Các đôi" if st["foot"] else st["list"] if act != "shop" and 0 < len(st["list"]) <= 18 else "Sản phẩm" if act == "shop" else "Nội dung",
+            f"/#{st['moments'][0]['id']}"), (second, "/#collection"),
            *([("Đo size", "/#size-guide")] if st["foot"] and st["sizes"] else []), *[x for x in copy.nav_links if x[1] in ("/#faq", "/contact")]]
     if copy.lang != "vi":
         nav = copy.nav_links
     st["credits"] = credits(copy.model_copy(update={"stage": st}))
-    return {"stage": st, "nav_links": nav}
+    from Cliene.agents.story_subject import order
+    return {"stage": st, "nav_links": nav, "order": order(state, spec) if spec else None}

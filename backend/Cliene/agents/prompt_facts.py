@@ -48,8 +48,22 @@ def _name(raw: str) -> str:
     return raw
 
 
+ASK = re.compile(r"^(?:muon|can|nho|lam|cho|them|dung|co (?:3d|hieu ung|anh)|trang|web|giao dien|phong cach|style)\b")
+
+
+def _note(rest: str) -> str:
+    """What is said about the thing after its price, up to the first wish about the page ("muốn có 3D")."""
+    kept = []
+    for x in rest.strip(" ,.–-|:()").split(","):
+        if ASK.match(fold(x).strip()):
+            break
+        kept.append(" ".join(x.split()))
+    return ", ".join(x for x in kept if x)[:120]
+
+
 def items(text: str) -> list[RealItem]:
     """Named things with a price each; one lone price is not a list."""
+    quick = (text or "") == (text or "").lower()  # typed without a capital anywhere: names get theirs
     out: list[RealItem] = []
     for s in sentences(text):
         found = list(PRICE.finditer(s))
@@ -64,8 +78,9 @@ def items(text: str) -> list[RealItem]:
             end = found[n + 1].start() if n + 1 < len(found) else len(s)
             rest = s[m.end():end] if n + 1 == len(found) else ""
             if name and name.lower() not in {i.name.lower() for i in out}:
-                note = " ".join(rest.strip(" ,.–-|:()").split())[:120]
-                out.append(RealItem(name=name[:1].upper() + name[1:], price=" ".join(m.group(0).split()), note=note))
+                note = _note(rest)
+                name = " ".join(w[:1].upper() + w[1:] for w in re.sub(r"^c[oó]\s+(?=\S+\s)", "", name).split()) if quick else name[:1].upper() + name[1:]
+                out.append(RealItem(name=name, price=" ".join(m.group(0).split()), note=note))
             start = m.end()
     return out[:MAX_ITEMS] if len(out) >= 2 else []
 
@@ -96,7 +111,9 @@ def opening_word(text: str) -> str:
 
 
 def facts(text: str) -> RealContent:
-    return RealContent(items=items(text), sizes=sizes(text), avoid=avoid(text))
+    from Cliene.agents.story_subject import listed  # local: that module reads this one
+    name, entries, tickets, terms = listed(text)  # a list under its own heading, with or without prices
+    return RealContent(items=entries or items(text), sizes=sizes(text), avoid=avoid(text), list_name=name, tickets=tickets, terms=terms)
 
 
 def merge(real: RealContent, known: dict | None) -> RealContent:

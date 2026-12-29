@@ -8,7 +8,7 @@ repeated at B12: what stands there meanwhile, and what to send.
 
 from __future__ import annotations
 
-from Cliene.agents import concept
+from Cliene.agents import concept, story_subject
 from Cliene.developer.real_content import RealContent
 from Cliene.state_machine.pipeline_state import BuildMode, Domain, PipelineState
 
@@ -21,8 +21,11 @@ def gaps(p: PipelineState) -> list[tuple[str, str]]:
     from Cliene.developer.uploads import own_files
     if p.mode is BuildMode.CLONE:
         return []
+    from Cliene.developer.creative_copy import named_brand, site_name
     real = RealContent.model_validate(p.real_content or {})
     shop, out = p.domain is Domain.ECOMMERCE, []
+    if not ((p.brief or {}).get("brand") or (p.real_content or {}).get("brand") or named_brand(p.raw_prompt or "")):
+        out.append(("Tên thương hiệu", f"đang để tạm “{site_name(p)}”"))
     if not real.items:
         out.append(("Danh sách sản phẩm và giá" if shop else "Danh sách dịch vụ và giá", "đang dùng danh sách mẫu"))
     pictures = bool(own_files(p, "product-image")) or any(i.image for i in real.items) or any(a.get("kind") == "image" for a in p.attachments)
@@ -31,6 +34,10 @@ def gaps(p: PipelineState) -> list[tuple[str, str]]:
         out.append(("File 3D (.glb) của từng đôi giày", "đang dùng một mẫu giày 3D có sẵn, đổi màu cho từng đôi, nên chưa phải giày của bạn"))
         if not (p.real_content or {}).get("sizes"):
             out.append(("Các size đang bán", "đang để tạm 36 đến 43"))
+    elif idea and (what := story_subject.made(p)) and not story_stage.own_models(p):
+        out.append(("Ảnh hoặc file 3D (.glb) thật" if what != "planet" else "File 3D (.glb) chi tiết hơn, nếu có", "vật thể 3D trên trang do Cliene vẽ minh họa, không phải đồ thật của bạn"))
+        if story_subject.action(p) == "read":
+            out.append(("Nội dung đầy đủ của từng bài", "trang mới có tên bài, chưa có bài để mở ra đọc"))
     elif not pictures and p.domain is not Domain.SAAS:
         out.append(("Ảnh thật của sản phẩm" if shop else "Ảnh thật của nơi làm việc", "đang dùng ảnh mẫu, đổi được sau khi dựng"))
     if not real.contact:

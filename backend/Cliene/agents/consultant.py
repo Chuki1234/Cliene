@@ -231,7 +231,11 @@ HEX = re.compile(r"#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")
 
 class RuleBasedConsultant:
     def classify_domain(self, prompt: str) -> Domain | None:
-        hit = _match(prompt, {k.value: v for k, v in DOMAIN_WORDS.items()})
+        table = {k.value: v for k, v in DOMAIN_WORDS.items()}
+        found = _hits(prompt, table, str.lower)
+        if not found and fold(prompt) != prompt.lower():  # typed with accents: "giấy tờ" is not "giày", "bạn" is not "bán"
+            return None
+        hit = _match(prompt, table)
         return Domain(hit) if hit else None
 
     def sitemap_for(self, domain: Domain) -> tuple[list[SitemapPage], str]:

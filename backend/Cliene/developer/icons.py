@@ -90,7 +90,7 @@ _MEANINGS: list[tuple[str, str]] = [
 
 def mark_for(text: str) -> str:
     """The icon standing for what the business sells; "" when nothing in its words says it (the initial is used)."""
-    t = fold(text or "")
+    t = fold(re.sub(r"\b(?:giấy|nền|nên|hóa|hoá|hỏa|họa|tốc|hoa (?:lam|văn)|hương hoa)\b", " ", text or "", flags=re.I))  # without accents paper is a shoe, a background a candle, speed hair
     return next((icon for icon, words in _MARKS if re.search(words, t)), "")
 
 

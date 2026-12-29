@@ -137,7 +137,7 @@ def test_every_page_of_every_kind_of_site_is_in_the_suite():
     covered: dict[str, set[str]] = {}
     for c in suite.load():
         dom = c["answers"]["domain"]
-        slugs = {s for s, _, _ in SITEMAPS[Domain(dom)][0]}
+        slugs = {s for s, _, _ in SITEMAPS.get(Domain(dom), SITEMAPS[Domain.PORTFOLIO])[0]}
         assert c["answers"]["selected_page"] in slugs and set(c.get("pages", [])) <= slugs, c["name"]
         assert c["answers"]["selected_page"] not in c.get("pages", []), c["name"]
         covered.setdefault(dom, set()).update([c["answers"]["selected_page"], *c.get("pages", [])])

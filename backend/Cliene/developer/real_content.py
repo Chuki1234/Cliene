@@ -110,6 +110,9 @@ class RealContent(BaseModel):
     bank: tuple[str, str, str] | None = None  # (bank, account number, holder) for the VietQR code
     policy: list[tuple[str, str]] = []  # (title, text) in the owner's words: the policy page shows only these
     sizes: list[str] = []  # sizes on sale ("36" … "43", "S", "M"); asked for in the order form
+    list_name: str = ""  # what the user calls the list ("Nghệ sĩ"); with `tickets` and `terms`, read from the prompt only (agents/story_subject.py)
+    tickets: list[RealItem] = []
+    terms: list[str] = []  # what is written after the list: opening hours, where an offer is valid
     avoid: list[str] = []  # what the page must not have, in the owner's words (agents/prompt_facts.py)
 
     def given(self) -> list[str]:

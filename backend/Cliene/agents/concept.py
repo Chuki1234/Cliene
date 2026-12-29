@@ -28,6 +28,7 @@ from pydantic import BaseModel
 
 from Cliene.agents.consultant import Option, Question, asks_to_pick, fold
 from Cliene.agents.llm import JSONChat, LLMConfig, OpenAICompatChat
+from Cliene.agents import story_subject
 from Cliene.agents.prompt_facts import avoid, avoids_cards, opening_word, said, section_wishes, sentences
 from Cliene.developer.motion_js import wants_3d
 from Cliene.developer.real_content import RealContent, unbacked
@@ -36,27 +37,30 @@ from Cliene.state_machine.pipeline_state import BuildMode, Domain, PipelineState
 
 log = logging.getLogger(__name__)
 
-Look = Literal["dawn", "noon", "rain", "dusk", "night", "studio", "stage"]
+Look = Literal["dawn", "morning", "noon", "rain", "dusk", "twilight", "night", "studio", "stage", "space"]
 Pose = Literal["stand", "float", "stride"]
 
 # look -> (name in a sentence, small label over the product's name, words that name it: accent-folded)
 LOOKS: dict[str, tuple[str, str, str]] = {
     "dawn": ("sáng sớm", "Sáng sớm", r"sang som|binh minh|buoi sang|som mai|\bsang\b|sunrise|dawn"),
-    "noon": ("trưa nắng", "Trưa nắng", r"\btrua\b|\bnang\b|giua ngay|noon|sunny"),
+    "morning": ("nắng lên", "Nắng lên", r"nang len|mid-morning"),
+    "noon": ("trưa nắng", "Trưa nắng", r"\btrua\b|\bnang\b(?! len)|giua ngay|noon|sunny"),
     "rain": ("trời mưa", "Trời mưa", r"\bmua\b|chong nuoc|rain|waterproof"),
     "dusk": ("chiều muộn", "Chiều muộn", r"\bchieu\b|hoang hon|sunset|dusk"),
+    "twilight": ("chạng vạng", "Chạng vạng", r"chang vang|nha nhem|twilight"),
     "night": ("buổi tối", "Buổi tối", r"\bdem\b|\btoi\b|khuya|night"),
     "studio": ("nền màu riêng", "", r"mot mau|mau rieng|colou?r"),
-    "stage": ("sân khấu tối", "", r"san khau|spotlight|den roi|stage"),
+    "stage": ("sân khấu tối", "", r"san khau|spotlight|den roi|(?:tat|bat) den|stage"),
+    "space": ("khoảng không vũ trụ", "", r"vu tru|outer space"),
 }
 DAY = ("dawn", "noon", "rain", "dusk", "night")
-DARK = {"rain", "night", "stage"}  # light text on these
+DARK = {"rain", "twilight", "night", "stage", "space"}  # light text on these
 STATED = re.compile(r"(?:ý tưởng(?:\s+(?:chung|chính|chủ đạo|xuyên suốt))?|concept|chủ đề(?:\s+(?:chung|xuyên suốt|của trang))?)\s*(?:là|:|của trang là)\s*"
                     r"[\"“]?([^\"”.\n;]{4,80})", re.I)
 STREET = re.compile(r"\b(?:pho|duong|street|via he|vach qua duong|ngoai troi)\b")
 SOLE = re.compile(r"mat de|de giay|\bde em\b|\bchay\b|\brun")
 LIGHT = re.compile(r"\bnhe\b|\bem ai\b|\blight\b|\bbay\b")
-FOOTWEAR = re.compile(r"\b(?:giay|sneaker|sneakers|shoes?)\b")
+FOOTWEAR = r"\bgiày\b|\bsneakers?\b|\bshoes?\b"  # read with its accents: "giấy" is paper
 MAX_MOMENTS = 5
 
 
@@ -90,13 +94,15 @@ def names(p: PipelineState) -> list[str]:
 
 
 def footwear(p: PipelineState) -> bool:
-    return bool(FOOTWEAR.search(fold(f"{p.raw_prompt or ''} {' '.join(names(p))}")))
+    return bool(story_subject.says(FOOTWEAR, f"{p.raw_prompt or ''} {' '.join(names(p))}"))
 
 
 def applies(p: PipelineState) -> bool:
-    """A shop's first page. Other kinds of site keep a stated idea as direction (see `direction`)."""
+    """A shop's first page, and the first page of any site whose list is about something Cliene can draw
+    (agents/story_subject.py). Others keep a stated idea as direction (see `direction`)."""
     first = not p.page_routes or p.page_routes.get(p.selected_page or "") == "/"
-    return p.mode is BuildMode.CREATIVE and p.domain is Domain.ECOMMERCE and first and p.selected_page in ("landing", "home")
+    return p.mode is BuildMode.CREATIVE and first and p.selected_page in ("landing", "home") and (
+        p.domain is Domain.ECOMMERCE or bool(story_subject.made(p)))
 
 
 def active(p: PipelineState) -> Concept | None:
@@ -108,9 +114,32 @@ def active(p: PipelineState) -> Concept | None:
 
 # ---------------------------------------------------------------- reading an idea
 
+HOMOGRAPHS = re.compile(r"\b(?:tới|tôi|sang|mua|đếm|đem|chiếu|nặng|năng|nàng)\b", re.I)
+LIGHTENS, DARKENS = ["night", "dawn", "morning", "noon"], ["dusk", "twilight", "night"]
+
+
+def journey(text: str, looks: list[str]) -> list[str]:
+    """The lights of the whole page: the ones the idea names; with fewer than three, the way the light is said to
+    change ("trời sáng dần", "từ tối sang sáng", "tối dần"), or the hours between its two ends."""
+    if len(looks) >= 3:
+        return looks
+    if looks == ["dawn", "night"]:
+        return ["dawn", "noon", "dusk", "night"]
+    if looks and looks[0] in ("studio", "stage"):
+        return looks
+    if story_subject.says(r"(?:trời|ánh sáng)[^.\n]{0,24}(?:sáng dần|từ tối sang sáng)", text):
+        return LIGHTENS
+    if story_subject.says(r"(?:trời|ánh sáng|đèn)[^.\n]{0,24}(?:tối dần|theo tối|càng tối)", text):
+        return DARKENS
+    return looks
+
+
 def looks_in(text: str) -> list[str]:
     """Looks named in the text, in the order they are named."""
-    t = fold(text or "")
+    text = text or ""
+    if story_subject.accented(text):  # without their accents these would read as a light: tới/tối, mua/mưa, đếm/đêm…
+        text = HOMOGRAPHS.sub(" ", text)
+    t = fold(text)
     found = {k: m.start() for k, (_, _, words) in LOOKS.items() if (m := re.search(words, t))}
     return sorted(found, key=found.get)
 
@@ -125,16 +154,17 @@ def stated(text: str) -> tuple[str, list[str]] | None:
     return title, looks_in(after)
 
 
-def from_words(title: str, text: str, p: PipelineState, source: str) -> Concept:
+def from_words(title: str, text: str, p: PipelineState, source: str, looks: list[str] | None = None) -> Concept:
     """An idea in the user's own words, drawn with the looks it names. A day has all its hours; an idea that names
     no light gets one colour per product, the most neutral of the looks."""
-    looks = looks_in(text)
-    if len(looks) < 2 and re.search(r"\bngay\b|\bday\b", fold(title)):
+    looks = list(looks or looks_in(text))
+    if len(looks) < 2 and (story_subject.says(r"\bngày\b", title) or not story_subject.accented(title) and re.search(r"\bday\b", title.lower())):
         looks = list(DAY)
-    looks = looks or ["studio"]
+    looks = ["space"] if story_subject.made(p) == "planet" else looks or ["studio"]
     title = title[:1].upper() + title[1:]
     where = f"{title} {text} {p.raw_prompt or ''}"
-    return Concept(title=title, line=describe(looks), looks=looks, source=source,
+    line = describe(looks) if story_subject.action(p) == "shop" else describe(looks).replace("sản phẩm", "mục")
+    return Concept(title=title, line=line, looks=looks, source=source,
                    ground="street" if STREET.search(fold(where)) and looks[0] in DAY else "floor")
 
 
@@ -143,6 +173,8 @@ def describe(looks: list[str]) -> str:
         return "Mỗi sản phẩm một màn hình, đứng trên nền màu của riêng nó."
     if looks == ["stage"]:
         return "Nền tối, một luồng sáng chiếu vào từng sản phẩm."
+    if looks == ["space"]:
+        return "Nền vũ trụ tối, cuộn trang là bay từ hành tinh này sang hành tinh kia."
     if len(looks) == 1:
         return f"Mỗi sản phẩm một màn hình, trong khung cảnh {LOOKS[looks[0]][0]}."
     return ("Cuộn trang là đi qua " + ", ".join(LOOKS[k][0] for k in looks) + "; mỗi chặng là một sản phẩm.")
@@ -156,12 +188,16 @@ def proposals(p: PipelineState) -> list[Concept]:
                   ground="street" if out_there else "floor")
     colour = Concept(title="Mỗi món một màu", looks=["studio"], line=describe(["studio"]))
     stage = Concept(title="Sân khấu đêm", looks=["stage"], line=describe(["stage"]))
+    if p.domain is not Domain.ECOMMERCE:
+        day.title = "Từ sáng tới tối"
+        for c in (day, colour, stage):
+            c.line = c.line.replace("sản phẩm", "mục")
     return [day, colour, stage] if out_there else [colour, day, stage]
 
 
 # ---------------------------------------------------------------- placing the products
 
-def place(c: Concept, items: list, text: str) -> Concept:
+def place(c: Concept, items: list, text: str, keep_order: bool = False) -> Concept:
     """Each product in the look its own name or note speaks of ("Phố Mưa", "chống nước" -> rain); the others take the
     looks left, in order. With one look more than products, the first look is the opening, with everything in it."""
     items = items[:MAX_MOMENTS]
@@ -169,6 +205,9 @@ def place(c: Concept, items: list, text: str) -> Concept:
     body = looks[1:] if len(looks) > len(items) >= 1 and len(looks) > 1 else looks
     if len(body) == 1:
         where = [body[0]] * len(items)
+    elif keep_order:  # a programme, a route, an issue: the user's order is the story
+        where = [looks[n * len(looks) // len(items)] if len(looks) <= len(items) else body[n] for n in range(len(items))]
+        body = looks
     else:
         where, free = [""] * len(items), list(body)
         for n, i in enumerate(items):  # the name says it first, then the note
@@ -179,7 +218,7 @@ def place(c: Concept, items: list, text: str) -> Concept:
         for n, k in enumerate(where):
             if not k:
                 where[n] = free.pop(0) if free else body[n % len(body)]
-    order = sorted(range(len(items)), key=lambda n: (body.index(where[n]), n))  # the page follows the idea's order
+    order = list(range(len(items))) if keep_order else sorted(range(len(items)), key=lambda n: (body.index(where[n]), n))  # the page follows the idea's order
     kept = {m.item: m for m in c.moments}
     moments = []
     for n in order:
@@ -254,7 +293,7 @@ PLAIN = "plain"
 
 def question(c: dict, note: str | None) -> Question:
     options = [Option(value=f"idea-{n}", label=o["title"], hint=o["line"]) for n, o in enumerate(c["options"])]
-    options.append(Option(value=PLAIN, label="Trang bán hàng thông thường", hint="Không theo ý tưởng riêng: ảnh lớn, danh sách sản phẩm, hỏi đáp."))
+    options.append(Option(value=PLAIN, label="Trang thông thường", hint="Không theo ý tưởng riêng: ảnh lớn, danh sách sản phẩm, hỏi đáp."))
     return Question(step="B5", kind="choice", key="concept", options=options, recommended="idea-0", allow_free_text=True, note=note,
                     text=("Trang này nên theo ý tưởng chung nào? Ý tưởng chung quyết định thứ tự trang và khung cảnh của từng sản phẩm, "
                           "nhờ vậy trang không giống các trang bán hàng khác. Bạn chọn một ý, hoặc viết ý của bạn "
@@ -265,7 +304,7 @@ def _finish(p: PipelineState, c: Concept) -> str:
     """The idea set on the state, with every product placed; returns the sentence told to the user."""
     c = c.model_copy(update={"word": opening_word(" . ".join(said(p))) or c.word})
     if items := products(p):
-        c = place(c, items, " . ".join(said(p)))  # each product keeps the owner's own note: a rewritten one promised more than they said
+        c = place(c, items, " . ".join(said(p)), story_subject.action(p) != "shop")  # each product keeps the owner's own note: a rewritten one promised more than they said
     p.concept = {"status": "set", **c.model_dump()}
     where = "; ".join(f"{m.item}: {LOOKS[m.look][0]}" for m in c.moments)
     return f"Ý tưởng chung: “{c.title}”. {c.line}" + (f" Mình xếp {where}. Bạn đổi được ở bước duyệt." if where else "")
@@ -285,7 +324,7 @@ async def prepare(p: PipelineState, maker: ConceptMaker | None, ask, note: str |
     if not c:
         text = " . ".join(said(p))
         if idea := next((i for t in reversed(said(p)) if (i := stated(t))), None):
-            named = from_words(idea[0], " ".join(LOOKS[k][0] for k in idea[1]), p, "prompt")
+            named = from_words(idea[0], "", p, "prompt", journey(text, idea[1]))
             return {"pipeline": p, "notice": await asyncio.to_thread(_finish, p, named)}
         p.concept = {"status": "offered", "options": [o.model_dump() for o in await asyncio.to_thread(maker.ideas, p)], "text": text[:200]}
         return {"pipeline": p, "notice": note}
@@ -318,7 +357,7 @@ def refeel(p: PipelineState, feedback: str) -> str | None:
         p.concept = {"status": PLAIN}
         return "bỏ ý tưởng chung, dựng trang bán hàng thông thường"
     if idea := stated(feedback):
-        c = from_words(idea[0], " ".join(LOOKS[k][0] for k in idea[1]), p, "own")
+        c = from_words(idea[0], "", p, "own", idea[1])
         p.concept = {"status": "set", **c.model_dump()}  # products are placed again at B5
         return f"ý tưởng chung mới “{c.title}”"
     return None
