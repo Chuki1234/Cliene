@@ -84,6 +84,10 @@ def fields(domain: Domain | None, pack: dict | None = None) -> list[Field]:
            Field(key="policy", label="Chính sách giao hàng, đổi trả (mỗi dòng: tên | nội dung)", rows=2,
                  placeholder=ex["policy"])]
           if d in (Domain.ECOMMERCE, Domain.BOOKING) else []),
+        *([Field(key="sizes", label="Các size đang bán (bỏ trống nếu không có size)", rows=1, placeholder="36 đến 43, hoặc S, M, L")]
+          if d is Domain.ECOMMERCE else []),
+        Field(key="avoid", label="Điều không muốn có trên trang (mỗi dòng một điều)", rows=2,
+              placeholder="Tránh nhiều khung và thẻ\nKhông dùng ảnh người mẫu"),
     ]
 
 
@@ -105,11 +109,13 @@ class RealContent(BaseModel):
     social: list[str] = []  # the owner's own pages: https links to known networks only
     bank: tuple[str, str, str] | None = None  # (bank, account number, holder) for the VietQR code
     policy: list[tuple[str, str]] = []  # (title, text) in the owner's words: the policy page shows only these
+    sizes: list[str] = []  # sizes on sale ("36" … "43", "S", "M"); asked for in the order form
+    avoid: list[str] = []  # what the page must not have, in the owner's words (agents/prompt_facts.py)
 
     def given(self) -> list[str]:
         """Vietnamese names of what the user gave, for the B4 notice and PRODUCT.md."""
         names = {"offer": "mô tả", "different": "điểm khác biệt", "items": "danh sách và giá", "numbers": "số liệu",
-                 "reviews": "lời khách", "faqs": "hỏi đáp", "contact": "liên hệ"}
+                 "reviews": "lời khách", "faqs": "hỏi đáp", "contact": "liên hệ", "sizes": "size"}
         return [label for k, label in names.items() if getattr(self, k)]
 
     def missing(self) -> list[str]:
@@ -180,7 +186,7 @@ def _bank(text) -> tuple[str, str, str] | None:
         return None
     return bank[:40], acc, holder.upper()[:50]
 _SPLIT = re.compile(r"\s*\|\s*|\t+")
-_PRICE = re.compile(r"(\d[\d.,]*\s*(?:₫|đ|vnđ|vnd|k|nghìn|ngàn|triệu|tr)(?!\w)(?:\s*/\s*\w+)?|miễn phí|liên hệ|\$\s?\d[\d.,]*)", re.I)
+_PRICE = re.compile(r"(\d[\d.,]*\s*(?:(?:tr|triệu)\s*\d{1,3}(?!\d)|₫|đ|vnđ|vnd|k|nghìn|ngàn|triệu|tr)(?!\w)(?:\s*/\s*\w+)?|miễn phí|liên hệ|\$\s?\d[\d.,]*)", re.I)
 
 
 def _clean(text, limit: int) -> str:
@@ -225,6 +231,12 @@ def _items(text, photos=None) -> list[RealItem]:
     return out
 
 
+def _sizes(text) -> list[str]:
+    """"36 đến 43", "S, M, L" -> the sizes themselves."""
+    from Cliene.agents.prompt_facts import sizes  # local: that module reads this one
+    return sizes(f"size {text.strip()}") if isinstance(text, str) and text.strip() else []
+
+
 def parse(texts: dict | None) -> RealContent:
     """The B4 form answer → RealContent. Never raises; anything unreadable is left out."""
     t = texts if isinstance(texts, dict) else {}
@@ -240,4 +252,6 @@ def parse(texts: dict | None) -> RealContent:
         social=_social(t.get("social")),
         bank=_bank(t.get("bank")),
         policy=_pairs(t.get("policy"), "policy"),
+        sizes=_sizes(t.get("sizes")),
+        avoid=[_clean(ln, LIMITS["part"]) for ln in _lines(t.get("avoid"))[:6]],
     )

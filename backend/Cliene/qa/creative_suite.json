@@ -954,5 +954,140 @@
         "photo-matches-card": true
       }
     }
+  },
+  {
+    "name": "shop-giay-3d",
+    "concept": "Bán hàng · landing · giày, ý tưởng chung, 3D",
+    "idea": true,
+    "prompt": "Làm landing page cho Bước Phố, bán sneaker cho người 16 đến 28 tuổi, xem bằng điện thoại. 1. Sản phẩm: Phố Nắng 02, 790.000đ, trắng kem, nhẹ. Phố Mưa 03, 950.000đ, chống nước. Phố Chạy 04, 1.050.000đ, đế êm. Phố Đêm 01, 890.000đ, đen cam, đế dày. 2. Ý tưởng chung: một ngày ngoài phố. Trang đi từ sáng, trưa nắng, mưa, chiều tới đêm, mỗi thời điểm là một đôi. 3. Màn hình đầu: cả bốn đôi trên vạch qua đường lúc sáng sớm, hai chữ \"Ra phố\" thật to, một nút \"Mua ngay\". 4. Từng phần: mỗi màn hình một đôi, một câu, giá và nút mua. Phố Chạy cho thấy mặt đế. Không xếp thẻ thành lưới. 5. Chuyển động: giày 3D kéo xoay được. Khi cuộn, trời và ánh sáng đổi theo giờ, đoạn Phố Mưa có mưa và đường ướt. 6. Mua hàng: chọn đôi và size 36 đến 43 ngay trên trang, có thước đo bàn chân. 7. Phong cách: táo bạo, trẻ, thoáng. Màu nhấn cam. Tránh nhiều khung và thẻ.",
+    "answers": {
+      "domain": "ecommerce",
+      "selected_page": "landing",
+      "theme": "neo-brutalist",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "light #ff7a1f",
+      "margins": "airy",
+      "scope": "Người 16 đến 28 tuổi, xem bằng điện thoại, muốn họ bấm Mua ngay"
+    },
+    "expect": {
+      "brand": "Bước Phố",
+      "cta": "Mua ngay",
+      "sections": [
+        "hero",
+        "collection",
+        "size-guide"
+      ],
+      "items": [
+        "Phố Nắng 02",
+        "Phố Mưa 03",
+        "Phố Chạy 04",
+        "Phố Đêm 01"
+      ]
+    },
+    "baseline": {
+      "landing": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "own-products": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-size-guide": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
+    }
+  },
+  {
+    "name": "shop-go-y-tuong",
+    "concept": "Bán hàng · landing · đồ gỗ, ý tưởng chung, chưa có ảnh",
+    "idea": true,
+    "prompt": "Làm landing page cho Mộc An, bán đồ gỗ cho căn hộ nhỏ. Sản phẩm: Bàn Sồi, 6.900.000đ, mặt gỗ sồi 120cm. Ghế Đẩu, 890.000đ, xếp chồng được. Kệ Treo, 1.200.000đ, treo tường không khoan.",
+    "answers": {
+      "domain": "ecommerce",
+      "selected_page": "landing",
+      "theme": "warm-organic",
+      "surface": "flat",
+      "layout": "visual-first",
+      "color": "warm-paper #8a5a2b",
+      "margins": "airy",
+      "scope": "Người ở căn hộ nhỏ 25 đến 40 tuổi, muốn họ bấm Đặt mua"
+    },
+    "expect": {
+      "brand": "Mộc An",
+      "cta": "Đặt mua",
+      "sections": [
+        "hero",
+        "collection"
+      ],
+      "items": [
+        "Bàn Sồi",
+        "Ghế Đẩu",
+        "Kệ Treo"
+      ]
+    },
+    "baseline": {
+      "landing": {
+        "built": true,
+        "qa-passed": true,
+        "brand-in-header": true,
+        "cta-present": true,
+        "cta-above-fold-1440": true,
+        "cta-above-fold-375": true,
+        "own-products": true,
+        "has-hero": true,
+        "has-collection": true,
+        "has-content": true,
+        "no-overflow-320": true,
+        "fills-window-320": true,
+        "no-overflow-375": true,
+        "fills-window-375": true,
+        "no-overflow-768": true,
+        "fills-window-768": true,
+        "no-overflow-1024": true,
+        "fills-window-1024": true,
+        "no-overflow-1440": true,
+        "fills-window-1440": true,
+        "no-overflow-1920": true,
+        "fills-window-1920": true,
+        "taps-320": true,
+        "body-16-375": true,
+        "one-h1": true,
+        "heading-order": true,
+        "line-length": true,
+        "type-sizes": true,
+        "radius-steps": true,
+        "images-load": true,
+        "images-alt": true,
+        "no-repeated-photo": true,
+        "photo-matches-card": true
+      }
+    }
   }
 ]

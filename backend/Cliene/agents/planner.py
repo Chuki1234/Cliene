@@ -15,7 +15,7 @@ from Cliene.agents.consultant import base_font_for, extract_cta, split_color
 from Cliene.developer.icons import mark_for
 from Cliene.agents.layout_library import intent_line, restyle, rules_for
 from Cliene.developer.i18n import page_lang
-from Cliene.developer.motion_js import SCENE_HEROES, wants_3d
+from Cliene.developer.motion_js import SCENE_HEROES
 from Cliene.engines.design_spec import DesignInputs, DesignSpec
 from Cliene.engines.presets import Layout, Surface, Theme
 from Cliene.engines.spacing import Density
@@ -266,9 +266,11 @@ def base_page_sections(state: PipelineState) -> list[Section]:
         sections = restyle(sections, state.pillars.layout_style, keep_order=listed and first_page, swaps=BRIEF_SECTIONS)
         if not (listed and first_page) and state.mode != "clone":  # Creative only (agents/page_needs.py)
             sections = page_needs.complete(sections, state)
+    if state.selected_page in ("landing", "home") and state.mode != "clone":  # Creative only: the idea, parts asked for in the chat
+        sections = page_needs.wished(sections, state)
     # A Three.js scene behind an open hero: asked for in the prompt, or the precision-tech theme.
     hero = next((s for s in sections if s.id == "hero" and s.structure in SCENE_HEROES), None)
-    if hero and "3D scene" not in (hero.effect or "") and (wants_3d(state.raw_prompt or "") or theme is Theme.PRECISION_TECH):
+    if hero and "3D scene" not in (hero.effect or "") and (page_needs.asked_3d(state) or theme is Theme.PRECISION_TECH):
         hero.effect = f"{hero.effect or 'subtle entrance reveal'} + 3D scene (Three.js) behind the headline"
     return with_uploaded_videos(sections, state)
 
@@ -440,13 +442,13 @@ def design_inputs(state: PipelineState, project_name: str, dna: StyleDNA | None 
         brand_actions=bool(user_seed or (brief_accent and seed == brief_accent)), page_kind="app" if state.selected_page in APP_PAGES else "landing",
         base_font_px=base_font_for(p.scope or ""), persona=p.scope or "", primary_cta=extract_cta(p.scope or "") or "",
         motion_effects=effects, style_dna=dna,
-        heading_font=clone.heading_font if clone else (state.brief or {}).get("heading_font"),
+        heading_font=clone.heading_font if clone else page_needs.heading_font(state),
         body_font=clone.body_font if clone else (state.brief or {}).get("body_font"),
         clone=bool(clone),
         content_width=clone.content_width if clone else None,
         font_sources=clone.fonts if clone else [],
         lang=page_lang(state), layout_style=p.layout_style or None, mark="" if clone else mark_for(f"{state.raw_prompt or ''} {(state.real_content or {}).get('offer') or ''}"),
-        extra_rules=rules_for(p.layout_style) + [f"User feedback (B7): {f}" for f in state.plan_feedback],
+        extra_rules=rules_for(p.layout_style) + page_needs.direction(state) + [f"User feedback (B7): {f}" for f in state.plan_feedback],
     )
 
 
@@ -494,7 +496,8 @@ def render_product_md(state: PipelineState, project_name: str, seed_note: str | 
         real = RealContent.model_validate(state.real_content or {})
         lines += ["", "### Nội dung thật",
                   f"- Của bạn: {', '.join(real.given())}." if real.given() else "- Chưa có: toàn bộ chữ là chữ mẫu.",
-                  *([f"- Còn là chữ mẫu, cần thay: {', '.join(real.missing())}."] if real.given() and real.missing() else [])]
+                  *([f"- Còn là chữ mẫu, cần thay: {', '.join(real.missing())}."] if real.given() and real.missing() else []),
+                  *page_needs.missing_md(state)]
     lines += [
         "",
         "## 4. Luồng liên trang",

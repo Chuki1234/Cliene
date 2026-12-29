@@ -523,17 +523,19 @@ function Approval({ state, busy, onAnswer }: { state: PipelineState; busy: boole
 
 /** B12: the page is the user's now. Build the next sitemap page, refine this one, or finish. */
 function Handover({ q, state, busy, onAnswer }: { q: Question; state: PipelineState; busy: boolean; onAnswer: Props["onAnswer"] }) {
-  const [feedback, setFeedback] = useState("");
+  const notReady = state.mode !== "clone" && !state.qa_passed;
+  const [feedback, setFeedback] = useState(notReady ? "Sửa các lỗi kiểm tra" : "");
   const ref = useRef<HTMLDivElement>(null);
   // The build ends here: bring the handover into view (it sits under the build report otherwise).
   useEffect(() => { ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, []);
   return (
     <Card ref={ref} className="gap-6 border-accent p-4" data-swarm-section="handover">
       <div className="flex flex-col gap-1">
-        <h3 className="text-base font-medium">Đã bàn giao trang</h3>
+        <h3 className="text-base font-medium">{notReady ? "Trang chưa đạt để bàn giao" : "Đã bàn giao trang"}</h3>
         <p className="text-sm text-fg-2">
-          Dựng trang tiếp theo trong sitemap (giữ nguyên DESIGN.md, có kế hoạch mới để bạn duyệt), hoặc ghi góp ý để
-          tinh chỉnh trang này (Cliene cập nhật kế hoạch, bạn duyệt lại rồi Cliene dựng lại).
+          {notReady
+            ? `Kiểm tra chất lượng còn ${state.qa_failures?.length ?? 0} lỗi, xem danh sách trong phần kiểm tra. Bạn mở xem được, nhưng chưa nên đăng. Ghi điều cần sửa rồi gửi để Cliene dựng lại.`
+            : "Dựng trang tiếp theo trong sitemap (giữ nguyên DESIGN.md, có kế hoạch mới để bạn duyệt), hoặc ghi góp ý để tinh chỉnh trang này (Cliene cập nhật kế hoạch, bạn duyệt lại rồi Cliene dựng lại)."}
         </p>
       </div>
       {state.preview_url && (
@@ -543,7 +545,7 @@ function Handover({ q, state, busy, onAnswer }: { q: Question; state: PipelineSt
           </a>
         </Button>
       )}
-      {q.options.length > 0 && (
+      {!notReady && q.options.length > 0 && (
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-medium">Dựng trang tiếp theo (giữ nguyên DESIGN.md)</h3>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -564,7 +566,7 @@ function Handover({ q, state, busy, onAnswer }: { q: Question; state: PipelineSt
         </div>
       )}
       <Label className="flex flex-col gap-2 text-sm">
-        <span className="font-medium">Hoặc tinh chỉnh trang này</span>
+        <span className="font-medium">{notReady ? "Điều cần sửa" : "Hoặc tinh chỉnh trang này"}</span>
         <Textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={2}
           placeholder="Ví dụ: đổi sang tông tối, khoảng cách gọn hơn" data-swarm-id="refine-feedback" data-swarm-role="input" />
       </Label>

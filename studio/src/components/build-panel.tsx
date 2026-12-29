@@ -116,7 +116,7 @@ export function BuildPanel({ state, notice, running }: Props) {
           </a>
         </div>
       )}
-      {(state.qa_passed || state.escalated_to_user) && <Publish sessionId={state.session_id} />}
+      {(state.qa_passed || (state.escalated_to_user && state.mode === "clone")) && <Publish sessionId={state.session_id} />}
 
       {Object.keys(state.page_routes ?? {}).length > 1 && (
         <List title="Các trang đã dựng" items={Object.entries(state.page_routes).map(([slug, route]) => `${route}  ·  ${slug}`)} />

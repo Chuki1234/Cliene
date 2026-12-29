@@ -29,6 +29,7 @@ _INTRO = re.compile(r"(?<!\w)(?:tên(?:\s+là)?|thương hiệu|nhãn hiệu|bra
                     r"công ty|nhà hàng|khách sạn|homestay|resort|villa|phòng khám|nha khoa|trung tâm|thẩm mỹ viện|"
                     r"cafe|café|tiệm bánh|thương hiệu riêng|xưởng|xưởng rang|lò|phần mềm|ứng dụng|nền tảng|app|"
                     r"ten|ten la|thuong hieu|tiem|quan|cua hang|xuong|cong ty|nha hang|phan mem|ung dung|nen tang)(?!\w)", re.I)
+_MADE_FOR = re.compile(r"(?:landing page|trang(?: web| bán hàng| chủ| đích)?|website|web|site)\s+cho\s+", re.I)
 _QUOTED = re.compile(r"(?:tên|thương hiệu|brand)\s+(?:là\s+)?[“\"']([^”\"']{2,40})[”\"']", re.I)
 _STOPS = {"ở", "tại", "muốn", "bán", "cho", "để", "với", "và", "quận", "phường", "huyện", "tp", "thành", "chuyên",
           "của", "gần", "trên", "dành", "cần", "mới", "có", "đang", "web", "website", "trang", "làm", "mở", "khu"}
@@ -71,6 +72,9 @@ def named_brand(prompt: str) -> str | None:
             return f"{intro} {name}" if intro[:1].isupper() and " " not in intro.strip() and intro.lower() != "tên" else name
     if m := CAMEL.search(text):
         return m.group(1)
+    # "Làm landing page cho Bước Phố, bán sneaker": two capitalised words at least ("cho Sinh viên" is no name)
+    if (m := _MADE_FOR.search(text)) and (name := _capital_run(text[m.end():])) and " " in name:
+        return name
     return None
 
 
@@ -283,3 +287,22 @@ def chosen_photos_first(copy: PageCopy, state, own: list) -> PageCopy:
         return copy
     chosen = [x["url"] for x in state.chosen_photos]
     return copy.model_copy(update={"images": [*chosen, *[u for u in copy.images if u not in chosen]]})
+
+
+def order_sizes(state: PipelineState) -> list[str]:
+    """Sizes the order form asks for: the owner's; a footwear page built on an idea has the usual range as a sample."""
+    from Cliene.developer.story_stage import sizes_for  # local: story_stage reads the page copy
+    return [] if state.selected_page == "clone" else sizes_for(state)
+
+
+def stage_of(state: PipelineState, copy: PageCopy) -> dict:
+    """The screens of a page built on one idea, and the credits its sample shoe and photos ask for."""
+    from Cliene.developer.story_stage import credits, stage
+    if not (st := stage(state, copy)):
+        return {}
+    nav = [("Các đôi" if st["foot"] else "Sản phẩm", f"/#{st['moments'][0]['id']}"), ("Chọn mua", "/#collection"),
+           *([("Đo size", "/#size-guide")] if st["foot"] and st["sizes"] else []), *[x for x in copy.nav_links if x[1] in ("/#faq", "/contact")]]
+    if copy.lang != "vi":
+        nav = copy.nav_links
+    st["credits"] = credits(copy.model_copy(update={"stage": st}))
+    return {"stage": st, "nav_links": nav}

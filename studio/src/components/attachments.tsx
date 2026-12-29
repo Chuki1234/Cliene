@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { editDraft, readDraft, newId, type ChatDraft, type DraftFile } from "@/lib/chat-drafts";
 
 const HTTP = (process.env.NEXT_PUBLIC_BACKEND_WS ?? "ws://localhost:8100").replace(/^ws/, "http");
-export const ATTACHMENT_ACCEPT = ".png,.jpg,.jpeg,.webp,.gif,.avif,.svg,.mp4,.webm,.mov,.pdf,.txt,.md,.csv,.json";
+export const ATTACHMENT_ACCEPT = ".png,.jpg,.jpeg,.webp,.gif,.avif,.svg,.mp4,.webm,.mov,.glb,.pdf,.txt,.md,.csv,.json";
 const MAX_BYTES = 25 * 1024 * 1024;
 export type Attachment = {
   id: string; name: string; kind: "image" | "logo" | "video" | "document";

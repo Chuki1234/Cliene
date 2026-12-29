@@ -32,7 +32,8 @@ def test_every_domain_has_its_own_form(domain):
     fs = fields(domain)
     base = ["offer", "different", "items", "numbers", "reviews", "faqs", "contact", "social"]
     shop = domain in (Domain.ECOMMERCE, Domain.BOOKING, Domain.OTHER)  # OTHER takes the shop form
-    assert [f.key for f in fs] == base + (["bank", "policy"] if shop else [])
+    sized = domain in (Domain.ECOMMERCE, Domain.OTHER)
+    assert [f.key for f in fs] == base + (["bank", "policy"] if shop else []) + (["sizes"] if sized else []) + ["avoid"]
     assert all(f.label and f.placeholder for f in fs)
 
 

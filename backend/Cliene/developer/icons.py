@@ -23,7 +23,13 @@ ICONS: dict[str, str] = {
     "lotus": "M12 19c-4 0-8-2.500-9-7 2.500-.5 4.500 0 6 1.500 M12 19c4 0 8-2.500 9-7-2.500-.5-4.500 0-6 1.500 M12 19c-3-2.500-4-8 0-13 4 5 3 10.500 0 13Z",
     "tooth": "M7.500 4c2 0 3 1 4.500 1s2.500-1 4.500-1c2.500 0 4 2 4 4.500 0 3-1.700 4-2.200 7-.4 2.500-.8 4.500-2 4.500-1.800 0-1.500-5-4.300-5s-2.500 5-4.300 5c-1.200 0-1.600-2-2-4.500-.5-3-2.200-4-2.200-7C3.500 6 5 4 7.500 4Z",
     "scissors": "M6.500 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z M6.500 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z M8.500 7.500 20 17.500 M8.500 16.500 20 6.500",
+    "shoe": "M3 7.500v9.500h18v-1.500c0-2.200-1.500-3.300-3.500-3.800L14 10.800 10.500 6c-1 1.300-2.300 2-4 2C5.200 8 4 7.800 3 7.500Z M3 14h18 M11 9.500l2-1 M12.700 11.500l2-1",
     "shirt": "M8.500 4 4 6.500l1.500 4L8 9.500V20h8V9.500l2.500 1 1.500-4L15.500 4a3.500 3.500 0 0 1-7 0Z",
+    "table": "M3 8h18v2.500H3V8Z M5.500 10.500 4.500 20 M18.500 10.500l1 9.500",
+    "chair": "M7 3.500v9 M17 3.500v9 M7 5.500h10 M7 8.500h10 M6 12.500h12v2.500H6v-2.500Z M7.500 15 6.500 21 M16.500 15l1 6",
+    "stool": "M6 6h12v2.500H6V6Z M8 8.500 5.500 20 M16 8.500 18.500 20 M7 14.500h10",
+    "shelf": "M4 5v15 M20 5v15 M4 8h16 M4 13h16 M4 18h16 M7 8V5 M10 8V4.500 M15 13v-2.500h2.500V13",
+    "lamp": "M8.500 4h7l3 7h-13l3-7Z M12 11v8 M8 20h8",
     "sofa": "M5 11V8.500A2.500 2.500 0 0 1 7.500 6h9A2.500 2.500 0 0 1 19 8.500V11 M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4.500H3V13Z M5.500 17.500V20 M18.500 17.500V20",
     "drop": "M12 3.500c3.500 4 5.500 6.800 5.500 10a5.500 5.500 0 0 1-11 0c0-3.200 2-6 5.500-10Z M9.500 14a2.500 2.500 0 0 0 2 2.500",
     "gem": "M6.500 5h11L21 9.500 12 20 3 9.500 6.500 5Z M3 9.500h18 M9 9.500 12 20l3-10.500L12 5 9 9.500Z",
@@ -65,7 +71,7 @@ _MARKS: list[tuple[str, str]] = [
     ("bread", r"banh mi|tiem banh|banh\b|bakery"), ("flower", r"\bhoa\b|dien hoa|florist"), ("leaf", r"cay canh|cay\b|rau|nong san|huu co|thuc vat"),
     ("tooth", r"\brang\b(?:\W+\w+){0,3}?\W+(?:ham|kham|nha khoa|mieng)\b|nha khoa|phong kham rang|kham rang|nieng rang"), ("lotus", r"\bspa\b|massage|duong sinh|yoga|thien"),
     ("scissors", r"cat toc|lam toc|\btoc\b|barber|salon"), ("drop", r"my pham|skincare|serum|cham soc da|nail"), ("gem", r"trang suc|nhan cuoi|day chuyen"),
-    ("flame", r"\bnen\b|nen thom|candle"), ("shirt", r"thoi trang|quan ao|\bao\b|vay\b|giay\b|sneaker"), ("sofa", r"noi that|ban ghe|sofa|go soi"),
+    ("flame", r"\bnen\b|nen thom|candle"), ("shoe", r"\bgiay\b(?!\W+(?:dan|to|in|ve|moi|khen|an))|\bdep\b(?=\W+(?:sandal|le|da))|sneaker"), ("shirt", r"thoi trang|quan ao|\bao\b|vay\b"), ("sofa", r"noi that|ban ghe|sofa|go soi"),
     ("bowl", r"nha hang|quan an|mon an|am thuc|bun|pho\b|com\b"), ("dumbbell", r"\bgym\b|fitness|the hinh"), ("book", r"khoa hoc|lop hoc|luyen thi|tieng anh|trung tam"),
     ("bed", r"khach san|homestay|resort|phong nghi"), ("house", r"bat dong san|can ho|nha dat"), ("camera", r"chup anh|nhiep anh"),
     ("headphones", r"tai nghe|\bloa\b|am thanh"), ("paw", r"thu cung|cho meo|pet\b"), ("box", r"\bkho\b|ton kho|van chuyen|giao hang"),
@@ -86,6 +92,16 @@ def mark_for(text: str) -> str:
     """The icon standing for what the business sells; "" when nothing in its words says it (the initial is used)."""
     t = fold(text or "")
     return next((icon for icon, words in _MARKS if re.search(words, t)), "")
+
+
+# One item by its own name, accents kept: "Bàn Sồi" is a table, "bán giày" sells shoes.
+_ITEMS = [("stool", r"^ghế đẩu\b"), ("sofa", r"^(?:ghế )?sofa\b"), ("chair", r"^ghế\b"), ("table", r"^bàn\b(?! chải| ủi| phím)"),
+          ("shelf", r"^(?:kệ|tủ)\b"), ("lamp", r"^đèn\b")]
+
+
+def item_mark(name: str) -> str:
+    low = (name or "").strip().lower()
+    return next((icon for icon, words in _ITEMS if re.search(words, low)), "") or mark_for(name)
 
 
 def meaning(text: str, default: str = "check") -> str:

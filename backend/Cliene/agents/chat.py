@@ -87,6 +87,9 @@ def guard(turn: ChatTurn, question: dict | None, message: str) -> ChatTurn:
         offered = {o["value"] for o in question.get("options", [])}
         value = turn.answer if isinstance(turn.answer, str) and turn.answer in offered else message
         return ChatTurn(intent="answer", reply=turn.reply, answer=value)
+    if kind == "choice" and question.get("key") == "concept":  # the page's idea: an offered one, or the user's own words
+        value = turn.answer if turn.answer in {o["value"] for o in question.get("options", [])} else _match_option(question, message)
+        return ChatTurn(intent="answer", reply=turn.reply, answer=value or message)
     if kind in ("choice", "mode"):
         value = turn.answer if isinstance(turn.answer, str) else None
         value = value if value in {o["value"] for o in question.get("options", [])} else _match_option(question, message)
@@ -127,6 +130,7 @@ Phân loại tin nhắn mới nhất của người dùng thành đúng một in
 
 - "answer": tin nhắn trả lời câu hỏi đang chờ.
   * Câu hỏi có lựa chọn (choice/mode): answer = đúng "value" của một lựa chọn; nếu không chắc lựa chọn nào thì dùng "ask".
+  * Câu hỏi ý tưởng chung (key "concept"): người dùng chọn một ý thì answer = "value" của ý đó; họ tả ý của mình thì answer = nguyên văn lời họ.
   * Câu hỏi trả lời tự do (text, trụ cột): answer = nguyên văn lời người dùng. Không diễn giải lại, không thêm ý.
   * Bước duyệt kế hoạch (approval): chỉ khi người dùng muốn SỬA thì answer = {"approve": false, "feedback": "<điều muốn sửa>"}.
     Bạn KHÔNG BAO GIỜ được duyệt thay người dùng; nếu họ muốn duyệt, dùng "ask" và nhắc họ bấm nút duyệt.

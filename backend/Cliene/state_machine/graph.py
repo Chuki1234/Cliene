@@ -144,6 +144,7 @@ class Deps(BaseModel):
     section_eye: Any = None  # qa/section_eye.SectionEye: each section shot and judged right after it is built
     compose: bool = False  # B10 blind composition layer (off: it broke QA in every live run; the eyes fix by sight)
     creative_director: Any = None  # (state) -> validated Creative direction; None = offline rules
+    concept: Any = None  # agents/concept.ConceptMaker: the page's one idea, asked at the start of B5; None = never asked
 
 
 PILLAR_LABELS = {"theme": "Phong cách", "layout": "Bố cục", "color": "Màu sắc", "margins": "Khoảng cách",
@@ -299,6 +300,8 @@ def read_notice(p: PipelineState, reading: dict) -> str:
 
 def handover_options(p: PipelineState) -> list[dict]:
     """B12 buttons shown in the handed-over browser window."""
+    if not_ready(p):
+        return not_ready_options()
     pending = [pg for pg in p.sitemap if pg.slug not in p.page_routes]
     options = [{"label": f"Dựng trang tiếp theo: {pending[0].title}", "value": {"action": "next", "page": pending[0].slug},
                 "primary": True, "sent": f"Đang lập kế hoạch cho “{pending[0].title}” — duyệt trong Studio."}] if pending else []
@@ -692,7 +695,10 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
             p.brief_read = True
             brief = deps.brief_reader(p.raw_prompt or "")
             p.brief = brief.model_dump() if brief else None
+            keep_prompt_facts(p)  # products, prices, sizes, forbidden things (agents/prompt_facts.py)
             return {"pipeline": p, "notice": None}
+        if not p.brief_read and p.real_content is None:
+            keep_prompt_facts(p)  # no prompt reader (no model): the rules still read what the user wrote
         pages, first = agent.sitemap_for(p.domain)
         p.sitemap = pages
         asked = (p.brief or {}).get("page")
@@ -737,7 +743,7 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
         if p.mode is not BuildMode.CLONE and p.brief and not p.brief_applied:
             p.brief_applied = True
             brief = Brief.model_validate(p.brief)
-            taken = prefill_from_brief(p, brief) + brief.summary()
+            taken = prefill_from_brief(p, brief) + brief.summary() + facts_summary(p)
             if not p.pillars.scope and (brief.audience or brief.primary_cta):
                 # half of the scope answer is in the prompt: keep it, ask only the other half
                 p.scope_draft = brief.audience or f"Hành động quan trọng nhất: {brief.primary_cta}"
@@ -860,9 +866,10 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
             options=[Option(value=f.key, label=f.label, hint=f.placeholder) for f in real_fields(p.domain, industry_pack(p))],
         ).model_dump())
         data = answer if isinstance(answer, dict) else {}
-        real = parse_real(data.get("content"))
+        typed = parse_real(data.get("content"))
+        real = merge_real(typed, p.real_content)  # what the prompt already said stays where the form is empty
         notice = None
-        if real.given():
+        if real.given() or real.avoid:
             p.real_content = real.model_dump()
             notice = f"Đã nhận {', '.join(real.given())} của bạn" + \
                 (f"; còn dùng chữ mẫu cho {', '.join(real.missing())}." if real.missing() else ".")
@@ -897,6 +904,8 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
 
     async def b5(state: GraphState) -> dict:
         p = _copy(state)
+        if (asked := await prepare_concept(p, deps.concept, interrupt, state.notice)) is not None:
+            return asked
         await prepare_direction(p)
         dna: StyleDNA | None = None
         url = next((str(r.url) for r in p.references if r.url), None)
@@ -965,7 +974,7 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
         p = _copy(state)
         answer = interrupt(Question(
             step="B7", kind="approval", key="approval", allow_free_text=True,
-            text="Đây là bộ 3 tài liệu cho trang này. Bạn duyệt để bắt đầu dựng, hoặc ghi rõ điều muốn đổi.",
+            text=approval_text(p, "Đây là bộ 3 tài liệu cho trang này. Bạn duyệt để bắt đầu dựng, hoặc ghi rõ điều muốn đổi."),
         ).model_dump())
         data = answer if isinstance(answer, dict) else {"approve": False, "feedback": str(answer)}
         if data.get("approve") is True and p.attachments != state.pipeline.attachments:
@@ -995,8 +1004,9 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
         for pillar, value in changes.items():
             setattr(p.pillars, pillar, value or None)
         p.plan_feedback.append(fb)
+        done = apply_wishes(p, fb)
         p.request_plan_changes()
-        return {"pipeline": p, "notice": feedback_notice(changes)}
+        return {"pipeline": p, "notice": wishes_notice(done, changes, feedback_notice(changes))}
 
     # ---------------------------------------------------------------- art director
     def styling(p: PipelineState) -> bool:
@@ -1114,12 +1124,12 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
                     p.page_copy = await asyncio.to_thread(deps.copywriter, p, base)
                     p.page_copy_key = key
             own_photos = bool(shared_photos(p)) or any(a.get("kind") == "image" for a in p.attachments) or len(p.chosen_photos) >= 3  # photos attached to single items leave the rest to the bot
-            if deps.photo_bot and p.mode is not BuildMode.CLONE and not own_photos and (not p.preview_url or photo_wishes(p)):
+            if deps.photo_bot and p.mode is not BuildMode.CLONE and not own_photos and not shown_in_3d(p) and (not p.preview_url or photo_wishes(p)):
                 key = photo_key(p)
                 if p.page_photos_key != key:  # once per project brief: the bot searches and looks at photos
                     p.page_photos = await asyncio.to_thread(deps.photo_bot, p)
                     p.page_photos_key, p.item_photos = key, None
-            if deps.photo_bot and hasattr(deps.photo_bot, "for_items") and p.mode is not BuildMode.CLONE and p.item_photos is None:
+            if deps.photo_bot and hasattr(deps.photo_bot, "for_items") and p.mode is not BuildMode.CLONE and not shown_in_3d(p) and p.item_photos is None:
                 # every item on the page gets a photo of its own: what the curated set cannot show is searched by name
                 # (build_copy with an empty result first: what the curated set does show is not searched)
                 bare = [i.name for i in build_copy(p.model_copy(update={"item_photos": {}})).items if i.image in ("", "-", None)][:8]
@@ -1555,8 +1565,8 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
         await deps.build.handover(p.session_id, handover_options(p))
         answer = interrupt(Question(
             step="B12", kind="handover", key="handover", allow_free_text=True,
-            recommended=pending[0].slug if pending else None,
-            text=(f"Đã bàn giao trang · {p.preview_url}. {verdict}\n"
+            recommended=pending[0].slug if pending and not not_ready(p) else None,
+            text=not_ready(p) or (f"Đã bàn giao trang · {p.preview_url}. {verdict}\n"
                   "Cửa sổ trình duyệt giờ là của bạn: bấm thử mọi thứ, rồi chọn một trong hai cách đi tiếp — "
                   "dựng trang tiếp theo trong sitemap (giữ nguyên DESIGN.md), hoặc ghi góp ý để tinh chỉnh trang này "
                   "(Cliene cập nhật kế hoạch để bạn duyệt lại rồi dựng lại)."),
@@ -1580,8 +1590,9 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
         for pillar, value in changes.items():
             setattr(p.pillars, pillar, value or None)
         p.plan_feedback.append(fb)
+        done = apply_wishes(p, fb)
         p.refine_current_page()
-        return {"pipeline": p, "notice": feedback_notice(changes)}
+        return {"pipeline": p, "notice": wishes_notice(done, changes, feedback_notice(changes))}
 
     def build_pending(state: GraphState) -> dict:
         p = state.pipeline
@@ -1715,4 +1726,20 @@ class PipelineRunner:
 
 
 # Creative-only B3 steps live in their own module (state_machine/creative_steps.py); imported last, it uses this one.
-from Cliene.state_machine.creative_steps import GROUP_LABELS, answer_pillar, answer_pillars, grouped_question, revise_pillar  # noqa: E402,F401
+from Cliene.state_machine.creative_steps import (  # noqa: E402,F401
+    GROUP_LABELS,
+    answer_pillar,
+    answer_pillars,
+    apply_wishes,
+    approval_text,
+    facts_summary,
+    grouped_question,
+    keep_prompt_facts,
+    merge_real,
+    not_ready,
+    not_ready_options,
+    shown_in_3d,
+    prepare_concept,
+    revise_pillar,
+    wishes_notice,
+)

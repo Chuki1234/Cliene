@@ -309,6 +309,8 @@
         const p = getComputedStyle(el).position;
         // a sticky column beside its text (a cell of a grid inside a section) covers nothing
         if (p === "sticky" && el.parentElement?.closest("[data-swarm-section]") && getComputedStyle(el.parentElement).display === "grid") return false;
+        // a scene pinned while its own section scrolls over it is that section, not a bar over the page
+        if (p === "sticky" && el.parentElement?.closest("[data-swarm-section]:not(header)") && el.getBoundingClientRect().height > innerHeight * 0.6) return false;
         return (p === "sticky" || p === "fixed") && visible(el) && el.getBoundingClientRect().top <= 1;
       });
       scrollTo({ top: 0, behavior: "instant" });

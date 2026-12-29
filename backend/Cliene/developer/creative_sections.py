@@ -255,9 +255,12 @@ def _price_plans(s: Section, c: PageCopy) -> str:
 CREATIVE_CSS = """
 /* hero lead in two tones; the brand's name drawn very large in the footer (shown by studio-minimal) */
 .lead-key { color: var(--text-primary); }
+.footer-credits { max-width: 34em; margin-top: 8px; }
 .footer-word { display: none; overflow: hidden; margin-top: 48px; container-type: inline-size; }
+.footer-word.is-shown { display: block; }
 .footer-word::before { content: attr(data-word); display: block; font-family: var(--font-heading); font-size: var(--word-size, 12cqi); font-weight: 600;
   line-height: 0.85; letter-spacing: -0.05em; white-space: nowrap; color: var(--text-primary); }
+.footer-word.is-shown::before { line-height: 1.2; }  /* stacked marks (Ố, Ứ) stay whole */
 /* pricing: equal-height cards, the button on the bottom edge of each */
 .price-plans { display: grid; gap: var(--grid-gap); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 0; padding: 0; list-style: none; }
 .price-plan { display: flex; flex-direction: column; gap: 12px; padding: 24px; border: 1px solid var(--border-subtle);
@@ -325,7 +328,9 @@ def _with_footer_word(render):
         if not c.mark or mark not in out:
             return out
         size = max(6, min(24, round(180 / max(len(c.brand), 1))))
-        word = (f'\n        <div className="footer-word" aria-hidden="true" data-word={{{json.dumps(c.brand, ensure_ascii=False)}}}'
+        story = c.stage or {}
+        owed = f'\n        <p className="t-caption muted footer-credits">{{{_nx._js(story["credits"], "credits")}}}</p>' if story.get("credits") else ""
+        word = (owed + f'\n        <div className="footer-word{" is-shown" if story else ""}" aria-hidden="true" data-word={{{json.dumps(c.brand, ensure_ascii=False)}}}'
                 f' style={{{{ "--word-size": "{size}cqi" }} as React.CSSProperties}} />')
         at = out.index("</p>", out.index(mark)) + len("</p>")
         return out[:at] + word + out[at:]
@@ -559,3 +564,6 @@ _nx.PRODUCT_PREVIEW_TSX = _nx.PRODUCT_PREVIEW_TSX.replace("on?: number };", 'on?
     '          <div className="pp-figs">', '          {view !== "list" && <>\n          <div className="pp-figs">', 1).replace(
     "          </svg>\n", "          </svg>\n          </>}\n", 1).replace(
     '<div className="pp" role="img"', '<div className="pp" data-view={view} role="img"', 1)
+
+# A page built on one idea: its stage, the buy picker, the street photos, the size guide (developer/story_stage.py)
+from Cliene.developer import story_stage  # noqa: E402,F401  (registers itself)

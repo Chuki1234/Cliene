@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import logging
 import sys
 
@@ -115,6 +116,39 @@ def _data_url(png: bytes) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(png).decode()
 
 
+GO_TO_MOMENT = """(n) => { const m = document.querySelectorAll("[data-moment]")[n];
+  scrollTo({ top: m.getBoundingClientRect().top + scrollY - 64, behavior: "instant" }); }"""
+
+
+async def story_screen(page: Page, n: int) -> bytes | None:
+    """One screen of a page built on one idea, as a visitor sees it: its scene is pinned, so a picture of the whole
+    section or of the whole page would show one state stretched over all of them. None = the page has no such screen."""
+    if await page.locator("[data-moment]").count() <= n:
+        return None
+    with contextlib.suppress(Exception):  # the 3D scene, or the pictures in its place
+        await page.wait_for_selector(".stage.is-ready, .stage.is-flat", timeout=15000)
+    await page.evaluate(GO_TO_MOMENT, n)
+    await page.wait_for_timeout(1300)
+    return await page.screenshot(type="jpeg", quality=72)
+
+
+async def story_shots(page: Page) -> list[str]:
+    """Every screen of the story and the rest of the page, desktop, then its first two screens on a phone."""
+    shots, n = [], await page.locator("[data-moment]").count()
+    shots += [_data_url(d) for i in range(min(n, 5)) if (d := await story_screen(page, i))]
+    y, height = await page.evaluate("""() => [document.querySelector("[data-moment]").closest("[data-swarm-section]").getBoundingClientRect().bottom + scrollY,
+                                       document.documentElement.scrollHeight]""")
+    while y < height - 40 and len(shots) < n + 2:
+        h = min(1800, height - y)
+        shots.append(_data_url(await page.screenshot(type="jpeg", quality=65, full_page=True, clip={"x": 0, "y": y, "width": 1440, "height": h})))
+        y += h
+    await page.set_viewport_size({"width": 390, "height": 844})
+    await page.wait_for_timeout(600)
+    shots += [_data_url(d) for i in range(2) if (d := await story_screen(page, i))]
+    await page.set_viewport_size({"width": 1440, "height": 900})
+    return shots
+
+
 async def screenshots(page: Page, max_chunks: int = 4) -> list[str]:
     """Desktop first screen, the rest of the page in 1440x1800 slices, mobile first screen."""
     shots: list[str] = []
@@ -122,6 +156,8 @@ async def screenshots(page: Page, max_chunks: int = 4) -> list[str]:
     await page.evaluate("async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) "
                         "{ scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } scrollTo(0, 0); }")
     await page.wait_for_timeout(600)
+    if await page.locator("[data-moment]").count():
+        return await story_shots(page)
     shots.append(_data_url(await page.screenshot(type="jpeg", quality=70)))
     height = await page.evaluate("document.documentElement.scrollHeight")
     y = 900

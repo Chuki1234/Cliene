@@ -84,7 +84,7 @@ VI = dict(
     pickup="Nhận tại cửa hàng", ship="Giao tận nơi", address="Địa chỉ giao", name="Họ và tên",
     required="* là ô cần điền", phone="Số điện thoại", contact="Số điện thoại hoặc email", note="Ghi chú (không bắt buộc)", submit="Gửi",
     sending="Đang gửi…", hint="Cửa hàng gọi lại hoặc nhắn tin để xác nhận trước khi làm.",
-    err_item="Chọn một mục.", err_when="Chọn ngày.", err_past="Ngày này đã qua, chọn từ hôm nay trở đi.",
+    err_item="Chọn một mục.", size="Size", err_size="Chọn size.", err_when="Chọn ngày.", err_past="Ngày này đã qua, chọn từ hôm nay trở đi.",
     err_time="Chọn giờ.", err_party="Nhập số người, từ 1 đến 50.", err_name="Nhập tên để cửa hàng gọi bạn.",
     err_phone="Số điện thoại gồm 10 số, ví dụ 0905 123 456.",
     err_contact="Nhập số điện thoại 10 số hoặc email, ví dụ ten@email.com.",
@@ -100,7 +100,7 @@ EN = dict(
     pickup="Pick up in store", ship="Deliver to me", address="Delivery address", name="Full name",
     required="* marks a required field", phone="Phone number", contact="Phone or email", note="Note (optional)", submit="Send",
     sending="Sending…", hint="We call or message you to confirm before we start.",
-    err_item="Choose one.", err_when="Choose a date.", err_past="That date has passed; choose today or later.",
+    err_item="Choose one.", size="Size", err_size="Choose a size.", err_when="Choose a date.", err_past="That date has passed; choose today or later.",
     err_time="Choose a time.", err_party="Enter the number of guests, 1 to 50.", err_name="Enter your name so we can reach you.",
     err_phone="Enter a phone number with 10 digits.", err_contact="Enter a phone number or an email like name@email.com.",
     err_address="Enter the full street address.", err_message="A message needs at least 10 characters.", err_server="Some details need fixing; check the marked fields.",
@@ -119,6 +119,7 @@ class OrderSpec(BaseModel):
     item_label: str
     items: list[tuple[str, str]] = []  # (name, price) from the page's list
     item_required: bool = True
+    sizes: list[str] = []  # sizes on sale, one row of buttons; [] = not asked
     qty: bool = False
     when: str = ""  # label of the date field; "" = not asked
     time: bool = False
@@ -130,7 +131,7 @@ class OrderSpec(BaseModel):
 
 
 def order_spec(domain: Domain | None, brand: str, cta: str, items: list, contact: str, pack: dict | None,
-               lang: str = "vi") -> OrderSpec:
+               lang: str = "vi", sizes: list[str] | None = None) -> OrderSpec:
     d = domain or Domain.OTHER
     extra = (pack or {}).get("order") or {}
     rows = [(i.name, i.price) for i in items][:12]
@@ -147,7 +148,7 @@ def order_spec(domain: Domain | None, brand: str, cta: str, items: list, contact
         base = dict(kind="lead", item_label="Project" if en else "Dự án", item_required=False)
         rows = []  # a portfolio's list is past work, not something to order
     spec = {**base, **({} if en else extra)}
-    return OrderSpec(brand=brand, title=cta, items=rows, channels=channels(contact), labels=EN if en else VI,
+    return OrderSpec(brand=brand, title=cta, items=rows, sizes=(sizes or []) if base["kind"] == "shop" else [], channels=channels(contact), labels=EN if en else VI,
                      **{k: v for k, v in spec.items() if k in OrderSpec.model_fields})
 
 
@@ -158,7 +159,7 @@ def order_file(spec: OrderSpec):
     return WorkspaceFile(path="content/order.ts", content=(
         "// Form đặt hàng / đặt lịch mở từ nút chính. Sửa chữ trong dấu ngoặc kép; đổi số điện thoại, Zalo, email\n"
         "// ở mục channels. Đơn gửi tới app/api/orders (xem HUONG_DAN.md, mục Nhận đơn).\n"
-        "type Order = { kind: string; brand: string; title: string; item_label: string; items: [string, string][]; item_required: boolean;\n"
+        "type Order = { kind: string; brand: string; title: string; item_label: string; items: [string, string][]; item_required: boolean; sizes: string[];\n"
         "  qty: boolean; when: string; time: boolean; party: boolean; delivery: boolean; cart: string;\n"
         "  channels: { phone: string; zalo: string; email: string }; labels: Record<string, string> };\n"
         f"export const ORDER: Order = {json.dumps(data, ensure_ascii=False, indent=2)};\n"))
@@ -175,8 +176,8 @@ const PHONE = /^(?:\+?84|0)\d{9,10}$/;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** Opens the order form from any button on any page, optionally with one item already chosen. */
-export function openOrder(item?: string) {
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: { item } }));
+export function openOrder(item?: string, size?: string) {
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: { item, size } }));
 }
 
 export type Sent = { ok: true; id: string } | { ok: false; errors?: Record<string, string> };
@@ -250,7 +251,7 @@ export function Req() {
 
 // What the visitor typed, kept in this tab only until the order is sent: leaving the page and coming back loses nothing.
 const DRAFT = "chromaswarm:order-draft";
-type Draft = { open: boolean; item: string; qty: number; date: string; time: string; party: string; delivery: "pickup" | "ship";
+type Draft = { open: boolean; item: string; size?: string; qty: number; date: string; time: string; party: string; delivery: "pickup" | "ship";
   address: string; name: string; phone: string; note: string };
 function readDraft(): Draft | null {
   try { return JSON.parse(sessionStorage.getItem(DRAFT) || "null"); } catch { return null; }
@@ -259,7 +260,7 @@ function writeDraft(d: Draft | null) {
   try { if (d) sessionStorage.setItem(DRAFT, JSON.stringify(d)); else sessionStorage.removeItem(DRAFT); } catch { /* private mode */ }
 }
 
-type Field = "item" | "date" | "time" | "party" | "address" | "name" | "phone";
+type Field = "item" | "size" | "date" | "time" | "party" | "address" | "name" | "phone";
 type Errors = Partial<Record<Field, string>>;
 
 function today() {
@@ -272,6 +273,7 @@ export function OrderDialog() {
   const L = ORDER.labels;
   const [open, setOpen] = useState(false);
   const [item, setItem] = useState("");
+  const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -313,12 +315,13 @@ export function OrderDialog() {
 
   useEffect(() => {
     const onOpen = (e: Event) => {
-      const want = (e as CustomEvent<{ item?: string }>).detail?.item;
+      const { item: want, size: fit } = (e as CustomEvent<{ item?: string; size?: string }>).detail ?? {};
       opener.current = document.activeElement as HTMLElement | null;
       const d = readDraft();
       if (d) { setQty(d.qty); setDate(d.date); setTime(d.time); setParty(d.party); setDelivery(d.delivery);
         setAddress(d.address); setName(d.name); setPhone(d.phone); setNote(d.note); }
       setItem(want && ORDER.items.some(([n]) => n === want) ? want : d?.item || (ORDER.item_required ? ORDER.items[0]?.[0] ?? "" : ""));
+      setSize(fit || d?.size || "");
       setErrors({});
       setState("form");
       setOpen(true);
@@ -331,8 +334,8 @@ export function OrderDialog() {
 
   useEffect(() => {
     if (!open || state !== "form" || !(name || phone || note || address || date)) return;
-    writeDraft({ open: true, item, qty, date, time, party, delivery, address, name, phone, note });
-  }, [open, state, item, qty, date, time, party, delivery, address, name, phone, note]);
+    writeDraft({ open: true, item, size, qty, date, time, party, delivery, address, name, phone, note });
+  }, [open, state, item, size, qty, date, time, party, delivery, address, name, phone, note]);
 
   useEffect(() => {
     // a link to #dat-hang (the menu's "Đặt trước", or "/#dat-hang" from another page) opens the form
@@ -361,7 +364,7 @@ export function OrderDialog() {
   const price = ORDER.items.find(([n]) => n === item)?.[1];
   const summary = [
     `${L.order_for} ${ORDER.brand}`,
-    item && `${item}${ORDER.qty ? ` × ${qty}` : ""}${price ? ` (${price})` : ""}`,
+    item && `${item}${size ? `, ${L.size.toLowerCase()} ${size}` : ""}${ORDER.qty ? ` × ${qty}` : ""}${price ? ` (${price})` : ""}`,
     ORDER.when && `${ORDER.when}: ${fmtDate(date)}${time ? ` ${L.at} ${time}` : ""}`,
     ORDER.party && `${L.party}: ${party}`,
     ORDER.delivery && (delivery === "ship" ? `${L.ship}: ${address}` : L.pickup),
@@ -374,6 +377,7 @@ export function OrderDialog() {
     const e: Errors = {};
     const contact = phone.replace(/[\s.\-()]/g, "");
     if (ORDER.items.length && ORDER.item_required && !item) e.item = L.err_item;
+    if (ORDER.sizes.length && !size) e.size = L.err_size;
     if (ORDER.when && !date) e.date = L.err_when;
     else if (ORDER.when && date < today()) e.date = L.err_past;
     if (ORDER.time && !time) e.time = L.err_time;
@@ -396,7 +400,7 @@ export function OrderDialog() {
       return;
     }
     setState("sending");
-    const sent = await sendOrder({ source: "order", item, qty: ORDER.qty ? qty : undefined, date, time,
+    const sent = await sendOrder({ source: "order", item, size: size || undefined, qty: ORDER.qty ? qty : undefined, date, time,
       party: ORDER.party ? Number(party) : undefined, delivery: ORDER.delivery ? delivery : undefined, address, name,
       contact: phone, note });
     if (sent.ok) { writeDraft(null); setCode(sent.id); setState("done"); return; }
@@ -441,6 +445,18 @@ export function OrderDialog() {
                 </div>
                 {ORDER.qty && <Stepper id="order-qty" label={L.qty} value={qty} onChange={setQty} less={L.less} more={L.more} />}
               </div>
+            )}
+            {ORDER.sizes.length > 0 && (
+              <fieldset className="field order-size" aria-describedby={errors.size ? "order-size-err" : undefined}>
+                <legend className="t-body">{L.size}<Req /></legend>
+                <div className="size-row">
+                  {ORDER.sizes.map((v) => (
+                    <button key={v} type="button" className="size-btn" aria-pressed={v === size} aria-invalid={!!errors.size} data-swarm-id={`order-size-${v}`}
+                      data-swarm-role="button" onClick={() => edit("size", setSize)(v)}>{v}</button>
+                  ))}
+                </div>
+                {err("size")}
+              </fieldset>
             )}
             {ORDER.when && (
               <div className="order-row">
@@ -545,7 +561,7 @@ export async function POST(req: Request) {
     : [];
   const order = {
     source,
-    item: text(body.item, 120), qty: Math.max(1, Math.min(50, Number(body.qty) || 1)), lines,
+    item: text(body.item, 120), size: text(body.size, 12), qty: Math.max(1, Math.min(50, Number(body.qty) || 1)), lines,
     date: text(body.date, 10), time: text(body.time, 5), party: Number(body.party) || undefined,
     delivery: body.delivery === "ship" ? "ship" : body.delivery === "pickup" ? "pickup" : undefined,
     address: text(body.address, 200), pay: text(body.pay, 60), name: text(body.name, 80), contact: text(body.contact, 80),
@@ -561,6 +577,7 @@ export async function POST(req: Request) {
     if (!EMAIL.test(order.contact)) errors.phone = L.err_contact;
   } else if (source === "order") {
     if (ORDER.items.length && ORDER.item_required && !ORDER.items.some(([n]) => n === order.item)) errors.item = L.err_item;
+    if (ORDER.sizes.length && !ORDER.sizes.includes(order.size)) errors.size = L.err_size;
     if (order.item && !ORDER.items.some(([n]) => n === order.item)) errors.item = L.err_item;
     if (ORDER.when && !date.test(order.date)) errors.date = L.err_when;
     if (ORDER.time && !/^\d{2}:\d{2}$/.test(order.time)) errors.time = L.err_time;
@@ -596,7 +613,7 @@ export async function POST(req: Request) {
   // The owner hears of it at once: a Telegram message when TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set
   const tg = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
   if (tg && chat) {
-    const what = order.item ? `${order.item} × ${order.qty}` : order.lines.map((l) => `${l.name} × ${l.qty}`).join(", ");
+    const what = order.item ? `${order.item}${order.size ? ` size ${order.size}` : ""} × ${order.qty}` : order.lines.map((l) => `${l.name} × ${l.qty}`).join(", ");
     const textMsg = [`Đơn mới #${id} (${source})`, what, [order.date, order.time].filter(Boolean).join(" "),
       `${order.name} · ${order.contact}`, order.address, order.pay, order.note].filter(Boolean).join("\n");
     try {
@@ -635,6 +652,12 @@ ORDER_CSS = """
 html { scrollbar-gutter: stable; }  /* opening the form hides the page's scrollbar: the page must not jump sideways */
 .field-error { color: var(--danger); font-weight: 600; }
 .req { color: inherit; }
+.order-size { border: 0; padding: 0; margin: 0; }
+.size-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 8px; }
+.size-btn { min-height: 48px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: transparent;
+  color: inherit; font: inherit; font-weight: 600; cursor: pointer; transition: border-color var(--duration) var(--ease), background-color var(--duration) var(--ease); }
+.size-btn:hover { border-color: var(--text-primary); background: var(--bg-surface); }
+.size-btn[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-primary); }
 .order-choices { display: grid; gap: 8px; }
 @media (min-width: 420px) { .order-choices { grid-template-columns: 1fr 1fr; } }
 .order-choice { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 12px 16px; border: 1px solid var(--border-strong);

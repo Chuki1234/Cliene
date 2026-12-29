@@ -517,7 +517,9 @@ export function PipelineConsole({ session, mode, setMode, known, seen, lead, onS
   const clone = snap?.state.clone;
   const firstUser = items.find((it) => it.kind === "user") as { text: string } | undefined;
   const title = clone?.title || hostOf(clone?.url) || firstUser?.text?.trim().slice(0, 120) || "";
-  const handedOver = question?.kind === "handover" || (!!snap?.finished && !!snap.state.preview_url);
+  // A Creative page that failed the quality check is shown, not handed over: it is not in the library.
+  const notReady = !cloneMode && !!snap?.state.preview_url && !snap.state.qa_passed;
+  const handedOver = !notReady && (question?.kind === "handover" || (!!snap?.finished && !!snap.state.preview_url));
   // The sidebar and the library list what this browser has seen (lib/sessions.ts).
   useEffect(() => {
     if (!loaded || empty || !title) return;

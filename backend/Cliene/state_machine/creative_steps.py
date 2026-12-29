@@ -22,7 +22,12 @@ from Cliene.agents.consultant import (
     interpret_surface,
     surface_question,
 )
+from Cliene.agents import concept as _concept
+from Cliene.agents.concept import prepare as prepare_concept  # noqa: F401  (graph.b5)
 from Cliene.agents.layout_library import layout_options, style_in_text
+from Cliene.agents.missing import approval_text  # noqa: F401  (graph.b7)
+from Cliene.agents.prompt_facts import PARTS, facts, section_wishes
+from Cliene.agents.prompt_facts import merge as merge_real  # noqa: F401  (graph.b4)
 from Cliene.state_machine import graph as _g
 
 GROUP_LABELS = {"theme": "Phong cách", "layout": "Bố cục", "color": "Tông màu nền", "margins": "Độ thoáng",
@@ -125,6 +130,7 @@ def answer_pillar(p, agent, pillar: str, answer) -> dict | None:
     text = str(answer or "")
     if pillar == "scope" or p.mode is _g.BuildMode.CLONE or isinstance(answer, dict) or not text.strip():
         return None
+    _concept.remember(p, text)  # "ấm áp, và mình muốn có 3D": the second half is not lost
     if text.split()[0] in {o.value for q in PILLAR_QUESTIONS.values() for o in q[1]}:
         return None  # a pressed option ("warm-organic", "warm-paper #8a3b12"): its value is not plain words
     rules = RuleBasedConsultant()
@@ -198,6 +204,7 @@ def answer_pillars(p, agent, reader, missing: list[str], answer) -> dict:
     """The grouped question's answer: picks per pillar ({"pillars": {...}}) or one free message read for all of them.
     What is unclear stays missing and is asked again (decision 8); nothing is guessed."""
     took: list[str] = []
+    _concept.remember(p, answer)
     if isinstance(answer, dict) and isinstance(answer.get("pillars"), dict):
         given = {k: str(v).strip() for k, v in answer["pillars"].items() if str(v or "").strip()}
         if (s := given.get("surface")) and (v := interpret_surface(s)):
@@ -257,3 +264,86 @@ def answer_pillars(p, agent, reader, missing: list[str], answer) -> dict:
     if not took:
         return {"pipeline": p, "notice": "Mình chưa đọc ra mục nào từ câu trả lời — bạn chọn ở từng mục hoặc nói cụ thể hơn nhé."}
     return {"pipeline": p, "notice": f"Đã ghi {', '.join(took)}." + (f" Còn thiếu: {', '.join(GROUP_LABELS[k].lower() for k in left)}." if left else "")}
+
+
+# ---------------------------------------------------------------- what the user already said, and asks for later
+
+def keep_prompt_facts(p) -> None:
+    """B2: the products, prices, sizes and forbidden things written in the first message."""
+    known = facts(p.raw_prompt or "")
+    if known.items or known.sizes or known.avoid:
+        p.real_content = known.model_dump()
+
+
+def facts_summary(p) -> list[str]:
+    """The same, for the B3 notice: the user sees what was read and does not type it again at B4."""
+    real = p.real_content or {}
+    out = []
+    if items := real.get("items"):
+        out.append(f"{len(items)} sản phẩm kèm giá ({', '.join(i['name'] for i in items)})")
+    if sizes := real.get("sizes"):
+        out.append(f"size {sizes[0]} đến {sizes[-1]}")
+    if real.get("avoid"):
+        out.append("điều cần tránh: " + "; ".join(real["avoid"]))
+    return out
+
+
+def apply_wishes(p, feedback: str) -> dict[str, list[str]]:
+    """B7 / B12 feedback beyond the five pillars: the idea, 3D, parts to add or drop. The texts themselves are read
+    again when the page is planned (page_needs.wished); this says what will happen, and what cannot."""
+    done, cannot = [], []
+    if p.mode is _g.BuildMode.CLONE:
+        return {"done": done, "cannot": cannot, "clone": True}
+    if new := _concept.refeel(p, feedback):
+        done.append(new)
+    if _concept.wants_3d(feedback):
+        why = _concept.no_3d_reason(p)
+        (cannot if why else done).append(why or "thêm cảnh 3D")
+    for kind, add in section_wishes([feedback]).items():
+        label = PARTS[kind][1]
+        if add and (why := page_needs.lacks(kind, p)):
+            cannot.append(f"phần {label}: {why}")
+        else:
+            done.append(("thêm phần " if add else "bỏ phần ") + label)
+    if rules := _concept.avoid(feedback):
+        done.append("tránh: " + "; ".join(rules))
+    return {"done": done, "cannot": cannot}
+
+
+def wishes_notice(wishes: dict[str, list[str]], changes: dict[str, str], notice: str) -> str:
+    if not wishes["done"] and not wishes["cannot"]:
+        if changes or wishes.get("clone"):
+            return notice
+        return ("Đã ghi góp ý vào DESIGN.md để làm theo, nhưng chưa thấy trong đó thay đổi cụ thể nào về phong cách, màu, bố cục, "
+                "độ thoáng, 3D hay phần nào cần thêm, bớt. Nếu ý bạn là một trong những điều đó, bạn ghi rõ hơn giúp mình nhé.")
+    head = notice.split(" Tài liệu đã được tạo lại")[0] + " " if changes else ""
+    text = head + (f"Mình sẽ {'; '.join(wishes['done'])}. " if wishes["done"] else "")
+    if wishes["cannot"]:
+        text += "Chưa làm được: " + "; ".join(wishes["cannot"]) + ". "
+    return text + "Kế hoạch đã được cập nhật, bạn xem và duyệt nhé."
+
+
+def shown_in_3d(p) -> bool:
+    """A page whose products all stand in the 3D scene shows no photo of them: none is searched for."""
+    from Cliene.developer.story_stage import has_models
+    return bool(_concept.active(p)) and has_models(p)
+
+
+def not_ready(p) -> str:
+    """B12 when Master QA did not pass (Creative): the page is shown, not handed over. "" = it passed."""
+    if p.qa_passed or p.mode is _g.BuildMode.CLONE:
+        return ""
+    return (f"Trang chưa đạt để bàn giao · {p.preview_url}. Kiểm tra chất lượng còn {len(p.qa_failures)} lỗi Cliene chưa tự sửa được, "
+            "danh sách ở bên dưới. Bạn vẫn mở trang để xem được, nhưng chưa nên đăng. Bạn ghi điều cần sửa để Cliene dựng lại; "
+            "nếu chưa biết ghi gì, viết “sửa các lỗi kiểm tra”.")
+
+
+def not_ready_options() -> list[dict]:
+    """The browser bar of a page that is not ready: repair it, nothing else."""
+    return [{"label": "Sửa các lỗi kiểm tra", "value": {"action": "refine"}, "feedback": True, "primary": True,
+             "placeholder": "Ghi điều cần sửa, hoặc: sửa các lỗi kiểm tra", "title": "Trang chưa đạt để bàn giao",
+             "lead": "Bạn xem thử được, nhưng chưa nên đăng. Danh sách lỗi nằm trong Studio.",
+             "submit": "Gửi để dựng lại", "sent": "Đã nhận, bạn duyệt lại kế hoạch trong Studio."}]
+
+
+from Cliene.agents import page_needs  # noqa: E402  (last: the planner reads the state machine)

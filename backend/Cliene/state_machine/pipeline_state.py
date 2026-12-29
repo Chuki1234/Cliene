@@ -271,6 +271,9 @@ class PipelineState(BaseModel):
     real_content: dict | None = None
     item_photos: dict[str, dict] | None = None  # item name -> photo found for it (photo_bot.for_items)
     chosen_photos: list[dict] = Field(default_factory=list)  # picked by the user in the chat (developer/photo_search.py)
+    said: list[str] = Field(default_factory=list)  # Creative: free answers that carried wishes beyond the question asked
+    # Creative: the one idea the page is built from (agents/concept.py, Concept dump + "status": offered | set | plain)
+    concept: dict | None = None
     page_photos: list[dict] | None = None  # photo bot (developer/photo_bot.py): url, creator, license…
     page_photos_key: str | None = None
     # B5: Style DNA read by a vision model from the uploaded reference screenshot (design/reference_vision.py)

@@ -93,7 +93,7 @@ class ThemePreset(BaseModel):
 # (the standard's original examples) lack the subset and were replaced.
 VIETNAMESE_FONTS = frozenset({
     "Playfair Display", "Cormorant Garamond", "Lora", "Fraunces", "Inter", "Geist", "Geist Mono",
-    "Lexend", "Be Vietnam Pro", "Nunito", "Manrope", "Space Grotesk", "JetBrains Mono",
+    "Lexend", "Phudu", "Be Vietnam Pro", "Nunito", "Manrope", "Space Grotesk", "JetBrains Mono",
 })
 
 THEMES: dict[Theme, ThemePreset] = {

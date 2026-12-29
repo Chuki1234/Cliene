@@ -32,6 +32,7 @@ from Cliene.design.dept import TokenChange, TokenFile, fix_contrast, repair
 from Cliene.developer.content import PageCopy, copy_for
 from Cliene.developer.order import order_file
 from Cliene.developer.site import SiteInfo, site_file
+from Cliene.developer.story_stage import install as install_stage
 from Cliene.developer.source_assets import ASSET_ROUTE
 from Cliene.developer.nextjs import routes_file
 from Cliene.developer.nextjs import (WorkspaceFile, content_file, heal_file, images_file, match_file, motion_file,
@@ -50,7 +51,7 @@ from Cliene.engines.design_spec import DesignSpec
 from Cliene.playwright_engine.swarm import Agent, ColorReading, Finding, SwarmOverlay, design_pass
 from Cliene.clone.fidelity import Fidelity, score, snapshot_page
 from Cliene.playwright_engine.style_dna_scraper import open_settled
-from Cliene.qa.critic import Critique, critique
+from Cliene.qa.critic import Critique, critique, story_screen
 from Cliene.qa.master import QaReport, run_master_qa
 from Cliene.state_machine.pipeline_state import Step
 
@@ -172,6 +173,8 @@ HANDOVER_BAR_JS = r"""(options) => {
     <h2>Đã bàn giao trang</h2>
     <p>Dùng thử ngay tại đây, rồi chọn bước tiếp theo:</p></div>`;
   const bar = root.querySelector('.bar');
+  const own = options.find(o => o.title);
+  if (own) { root.querySelector('h2').textContent = own.title; root.querySelector('p').textContent = own.lead; }
   const lock = (msg) => {
     bar.querySelectorAll('button, textarea').forEach(x => x.disabled = true);
     const s = document.createElement('p'); s.className = 'status'; s.setAttribute('role', 'status'); s.textContent = msg;
@@ -552,6 +555,9 @@ export async function GET() {
         if taken:
             section_copy = section_copy.model_copy(update={"taken": taken})
         await self._scenes(session, written[-1])
+        if section_copy.stage and written[-1].structure == "story-stage":  # Creative: a page built on one idea
+            install_stage(lambda f: s.workspace.write(Step.B9_DEVELOP, f),
+                          lambda src, to: s.workspace.copy_file(Step.B9_DEVELOP, src, to), section_copy)
         self._write_component(s, written[-1], section_copy, page, keep=[w.id for w in written])
         s.workspace.write(Step.B9_DEVELOP, page_file(written, page, route))
         if copy.order:  # the form the page's main button opens (developer/order.py)
@@ -1161,7 +1167,8 @@ export async function GET() {
                 el = page.locator(f'[data-swarm-section="{section_id}"]').first
                 await el.scroll_into_view_if_needed(timeout=5000)
                 await page.wait_for_timeout(400)
-                data = await el.screenshot(type="jpeg", quality=72, timeout=15000)
+                story = await el.locator("[data-moment]").count()  # a pinned scene: its second screen, as a visitor sees it
+                data = await story_screen(page, 1) if story else await el.screenshot(type="jpeg", quality=72, timeout=15000)
             except Exception as e:  # noqa: BLE001 — looking never stops a build
                 log.warning("section shot %s/%s failed: %s", section_id, name, e)
                 return None

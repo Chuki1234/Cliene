@@ -64,6 +64,7 @@ Project hiện chưa có đăng nhập người dùng; liên kết theo phiên, 
 | Logo | Logo đầu tiên dùng ở header/footer |
 | Ảnh | Ưu tiên hơn ảnh stock hoặc ảnh mẫu trong cả hai mode |
 | MP4, WebM, MOV | Phần video có controls, không autoplay; codec cần được browser hỗ trợ |
+| GLB | Mô hình 3D glTF 2.0 trong một file; Creative dùng làm sản phẩm 3D trên trang theo ý tưởng chung (khớp theo tên file). Từ chối file nén Draco/KTX2 hoặc trỏ ra file ngoài |
 | TXT, MD, CSV, JSON UTF-8 | Nội dung tham khảo, tối đa 16.000 ký tự/file và tổng 24.000 ký tự/phiên |
 | PDF | Lưu kèm/tải xuống, chưa tự đọc nội dung |
 

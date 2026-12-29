@@ -73,6 +73,7 @@ class PageCopy(BaseModel):
     site: dict = {}  # SiteInfo (developer/site.py) for content/site.ts: name, share photo, channels, socials, bank
     spare_images: list[str] | None = None  # stock photos no card shows (content.item_photos); None = not known
     footer_links: list[tuple[str, str]] = []  # shop footer help links that lead somewhere (content.footer_links)
+    stage: dict | None = None  # Creative: the screens of a page built on one idea (developer/story_stage.py)
     order: OrderSpec | None = None  # the form the main button opens (developer/order.py)
     taken: list[str] = []  # Clone measured sections: lines earlier sections of the page already show
 
@@ -275,7 +276,7 @@ _ANCHORS: list[tuple[re.Pattern, tuple[str, ...]]] = [(re.compile(p, re.I), kind
      ("alternating-z", "feature-showcase", "split-5-7")),
     (r"menu|thực đơn|sản phẩm|bộ sưu tập|mới về|bán chạy|món|dịch vụ|cửa hàng|danh mục|bảng size|shop|product|collection|"
      r"service|khóa học|course|dự án|project|work",
-     ("grid-4", "bento", "sidebar-grid-4", "horizontal-scroller", "price-list", "picker-recommend")),
+     ("grid-4", "bento", "sidebar-grid-4", "horizontal-scroller", "price-list", "picker-recommend", "buy-picker")),
     (r"đặt|order|book|mua|đăng ký|sign ?up|dùng thử|try", ("order",)),
 ]]
 
@@ -350,7 +351,7 @@ def _anchor(label: str, by_kind: dict[str, str], routes: dict[str, str]) -> str:
     return f"/#{listing}" if listing else ""
 
 
-_LISTINGS = ("grid-4", "bento", "sidebar-grid-4", "price-list", "horizontal-scroller")
+_LISTINGS = ("grid-4", "bento", "sidebar-grid-4", "price-list", "horizontal-scroller", "buy-picker")
 
 
 def owned_clone_copy(copy: PageCopy, content: dict) -> PageCopy:
@@ -415,7 +416,7 @@ def build_copy(state: PipelineState) -> PageCopy:
     # The main button opens a real order / booking / contact form, built from the page's own list
     # and the contact line the owner typed (its phone / Zalo / email become the fallback channels).
     spec = order_spec(state.domain, copy.brand, copy.cta, copy.items, str(real.get("contact") or ""),
-                      industry_pack(state), copy.lang)
+                      industry_pack(state), copy.lang, _creative.order_sizes(state))
     # A cart only once the cart page exists (developer/cart.py); content/order.ts is rewritten on every page build.
     if copy.shop and (route := state.page_routes.get("cart")):
         spec = spec.model_copy(update={"cart": route})
@@ -426,6 +427,8 @@ def build_copy(state: PipelineState) -> PageCopy:
         copy = copy.model_copy(update={"mark": mark_for(said) or "initial"})
     from Cliene.developer.site import site_info
     site = site_info(copy, real).model_dump()
+    if state.selected_page != "clone":  # Creative: the page's one idea, if it has one (developer/story_stage.py)
+        extra.update(_creative.stage_of(state, copy))
     return copy.model_copy(update={"order": spec, "routes": dict(state.page_routes), "site": site, **_in_page_links(state), **extra})
 
 

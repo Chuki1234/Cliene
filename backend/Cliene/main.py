@@ -28,6 +28,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, Web
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from Cliene.agents.concept import build_concept
 from Cliene.agents.chat import LLMChat, RuleChat
 from Cliene.attachments import AttachmentStore, MAX_FILE_BYTES, MAX_FILES, SAFE_ID, public_rows, apply_to_state
 from Cliene.attachment_repository import StorageUnavailable, repository as attachment_repository
@@ -127,7 +128,7 @@ def state_db(env: dict[str, str] | None = None) -> Path | None:
 
 
 DEPS = Deps(consultant=consultant, scrape=scrape_url, build=build, copywriter=build_copywriter(), photo_bot=build_photo_bot(),
-                              brief_reader=build_brief_reader(), creative_director=build_director(), screenshot_reader=build_screenshot_reader(),
+                              brief_reader=build_brief_reader(), creative_director=build_director(), concept=build_concept(), screenshot_reader=build_screenshot_reader(),
                               stylist=build_stylist(), section_eye=build_section_eye(),
                               compose=os.environ.get("CHROMASWARM_COMPOSE") == "1")
 # Clone threads' graph state lives in Supabase when it is set up (clone/checkpoints.py): a restart picks a
@@ -233,8 +234,8 @@ async def publish_site(session_id: str, target: str, body: dict | None = None) -
         raise HTTPException(status_code=404, detail="Chưa có trang nào được dựng cho phiên này.")
     snap = await runner.snapshot(session_id)
     p = snap["pipeline"]
-    if not p or not (p.qa_passed or p.escalated_to_user):
-        raise HTTPException(status_code=409, detail="Trang chưa qua Master QA — đợi dựng xong rồi xuất bản.")
+    if not p or not (p.qa_passed or p.escalated_to_user and p.mode is BuildMode.CLONE):
+        raise HTTPException(status_code=409, detail="Trang chưa qua kiểm tra chất lượng, sửa xong các lỗi rồi mới đăng được.")
     from Cliene.agents.consultant import project_title
     name = str((body or {}).get("name") or (p.brief or {}).get("brand") or project_title(p.raw_prompt or "", limit=40))
     fn = {"vercel": publish.vercel, "github": publish.github}.get(target)

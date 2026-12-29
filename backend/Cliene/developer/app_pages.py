@@ -25,21 +25,25 @@ def T(vi: str, en: str) -> str:
     return vi
 
 
-_SCALED = re.compile(r"(\d+(?:[.,]\d+)?)\s*(k|nghìn|ngàn|tr|triệu)(?!\w)", re.I)
+_SPOKEN = r"(?:tr|triệu)(?:\d{1,3}(?!\d)|\s+\d{1,3}(?=\s*(?:$|/|đ|₫)))"  # "1tr050", "1 triệu 2"
+_SCALED = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:(?=" + _SPOKEN + r")(?:tr|triệu)\s*(?P<rest>\d{1,3})|(?P<unit>k|nghìn|ngàn|tr|triệu)(?!\w))", re.I)
 
 
 def _amount(price: str) -> int | None:
     """₫ amount of a price as Vietnamese shops write it: "120.000đ", "85k", "1,5tr", "2 triệu", "Từ 200.000₫"."""
     text = (price or "").strip()
     if m := _SCALED.search(text):
-        unit = 1000 if m.group(2).lower() in ("k", "nghìn", "ngàn") else 1_000_000
-        value = round(float(m.group(1).replace(",", ".")) * unit)
+        if m["rest"]:  # "1tr050" = 1.050.000, "1tr5" = 1.500.000
+            value = round(float(f"{re.split('[.,]', m.group(1))[0]}.{m['rest']}") * 1_000_000)
+        else:
+            unit = 1000 if m["unit"].lower() in ("k", "nghìn", "ngàn") else 1_000_000
+            value = round(float(m.group(1).replace(",", ".")) * unit)
         return value if 1000 <= value <= 10**10 else None
     digits = re.sub(r"\D", "", text)
     return int(digits) if 3 <= len(digits) <= 10 else None
 
 
-_PRICE = re.compile(r"(\d+(?:[.,]\d+)*)\s*(k|nghìn|ngàn|tr|triệu|đồng|đ|₫|vnđ|vnd)?(?!\w)", re.I)
+_PRICE = re.compile(r"(\d+(?:[.,]\d+)*)\s*(" + _SPOKEN + r"|k|nghìn|ngàn|tr|triệu|đồng|đ|₫|vnđ|vnd)?(?!\w)", re.I)
 
 
 def format_price(price: str) -> str:

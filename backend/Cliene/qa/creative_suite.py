@@ -81,10 +81,13 @@ async def build(concept: dict, out: Path, live: bool = False, runtime=None):
     from Cliene.build.runtime import LocalBuildRuntime
     from Cliene.state_machine.graph import Deps, PipelineRunner
 
+    from Cliene.agents.concept import ConceptMaker, build_concept
+
     ws = out / "ws"
     shutil.rmtree(ws, ignore_errors=True)
     runtime = runtime or LocalBuildRuntime(ws, headed=False)  # tests pass a fake
-    deps = Deps(artifacts_root=ws, build=runtime, consultant=RuleBasedConsultant())
+    deps = Deps(artifacts_root=ws, build=runtime, consultant=RuleBasedConsultant(),
+                concept=ConceptMaker() if concept.get("idea") else None)  # `idea`: a page built on one idea
     if live:  # the app's own model wiring (as in main.py): prompt reader, copywriter, director, eyes, critic
         from Cliene.agents.brief import build_brief_reader
         from Cliene.agents.creative_director import build_director
@@ -98,7 +101,7 @@ async def build(concept: dict, out: Path, live: bool = False, runtime=None):
         deps = Deps(artifacts_root=ws, build=runtime,
                     consultant=LLMConsultant(OpenAICompatChat(cfg)) if cfg else RuleBasedConsultant(), copywriter=build_copywriter(),
                     photo_bot=build_photo_bot(), brief_reader=build_brief_reader(), creative_director=build_director(),
-                    stylist=build_stylist(), section_eye=build_section_eye())
+                    stylist=build_stylist(), section_eye=build_section_eye(), concept=build_concept())
     runner = PipelineRunner(deps)
     sid = concept["name"]
     built: list[Built] = []
@@ -191,6 +194,8 @@ def checks(p, error: str | None, m: dict[int, dict], expect: dict, first: bool =
         c["cta-present"] = desk["ctaFound"] > 0
         c["cta-above-fold-1440"] = desk["ctaAbove"]
         c["cta-above-fold-375"] = phone["ctaAbove"]
+        if expect.get("items"):
+            c["own-products"] = not desk["missingItems"]
         for sid in expect.get("sections", []):
             c[f"has-{sid}"] = sid in desk["sections"]
     c["has-content"] = len([s for s in desk["sections"] if s not in ("site-header", "site-footer")]) > 0

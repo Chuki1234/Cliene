@@ -6,6 +6,7 @@ become filesystem paths; media are validated before being served or exported.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import uuid
 import xml.etree.ElementTree as ET
@@ -22,7 +23,7 @@ SAFE_ID = re.compile(r"^[a-f0-9]{32}$")
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
          ".webp": "image/webp", ".gif": "image/gif", ".avif": "image/avif", ".svg": "image/svg+xml",
          ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
-         ".pdf": "application/pdf", ".txt": "text/plain", ".md": "text/plain",
+         ".glb": "model/gltf-binary", ".pdf": "application/pdf", ".txt": "text/plain", ".md": "text/plain",
          ".csv": "text/plain", ".json": "text/plain"}
 Role = Literal["image", "logo", "video", "document"]
 
@@ -78,13 +79,30 @@ def _svg(data: bytes) -> bytes:
     return ET.tostring(node, encoding="utf-8", xml_declaration=True)
 
 
+def _glb(data: bytes) -> None:
+    """A binary glTF 2.0 file the built page can open by itself: everything inside the one file, no Draco decoder."""
+    length = int.from_bytes(data[12:16], "little") if len(data) > 20 else 0
+    if data[:4] != b"glTF" or int.from_bytes(data[4:8], "little") != 2 or data[16:20] != b"JSON" or 20 + length > len(data):
+        raise ValueError("Nội dung file không phải mô hình GLB.")
+    try:
+        doc = json.loads(data[20:20 + length])
+        outside = [x["uri"] for k in ("buffers", "images") for x in doc.get(k) or [] if x.get("uri") and not x["uri"].startswith("data:")]
+        needs = doc.get("extensionsRequired") or []
+    except (ValueError, AttributeError, TypeError) as e:
+        raise ValueError("Không đọc được mô hình GLB.") from e
+    if outside:
+        raise ValueError("Mô hình GLB cần chứa sẵn hình và dữ liệu bên trong, bạn xuất lại thành một file duy nhất.")
+    if "KHR_draco_mesh_compression" in needs or "KHR_texture_basisu" in needs:
+        raise ValueError("Mô hình GLB nén kiểu Draco hoặc KTX2 chưa mở được, bạn xuất lại không nén.")
+
+
 def validate_file(name: str, data: bytes, role: str | None = None) -> tuple[bytes, str, str, Role, str, bool]:
     if not name or len(name) > 180 or any(c in name for c in ("/", "\\", "\x00", "\r", "\n")):
         raise ValueError("Tên file không hợp lệ.")
     ext = Path(name).suffix.lower()
     mime = TYPES.get(ext)
     if not mime:
-        raise ValueError("Định dạng chưa hỗ trợ. Dùng ảnh, SVG, MP4/WebM/MOV, PDF, TXT, MD, CSV hoặc JSON.")
+        raise ValueError("Định dạng chưa hỗ trợ. Dùng ảnh, SVG, MP4/WebM/MOV, GLB (mô hình 3D), PDF, TXT, MD, CSV hoặc JSON.")
     if not data or len(data) > MAX_FILE_BYTES:
         raise ValueError("File rỗng hoặc vượt quá 25 MB.")
     text, truncated = "", False
@@ -103,6 +121,8 @@ def validate_file(name: str, data: bytes, role: str | None = None) -> tuple[byte
                  data[4:8] == b"ftyp" or (ext == ".mov" and data[4:8] in (b"moov", b"mdat", b"wide")))
         if not valid:
             raise ValueError("Nội dung video không khớp định dạng file.")
+    elif ext == ".glb":
+        _glb(data)
     elif ext == ".pdf":
         if not data.startswith(b"%PDF-"):
             raise ValueError("Nội dung file không phải PDF.")

@@ -64,7 +64,7 @@
     const misaligned = [], seenRow = new Set();
     for (const box of document.querySelectorAll("main *, section *")) {
       const d = getComputedStyle(box).display;
-      if (!/grid|flex/.test(d) || seenRow.has(box) || inHScroller(box) || box.closest("header, footer, nav, [role=dialog]")) continue;
+      if (!/grid|flex/.test(d) || seenRow.has(box) || inHScroller(box) || box.closest("header, footer, nav, [role=dialog], [aria-hidden=true]")) continue;
       const kids = [...box.children].filter(k => visible(k) && k.children.length);
       if (kids.length < 2) continue;
       const rows = new Map();

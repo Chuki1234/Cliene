@@ -121,7 +121,7 @@ CONTROL = re.compile(r"(\bbutton\b|\.btn|\binput\b|\bselect\b|\btextarea\b|\ba\b
 # Parts the templates finish on their own; a model's CSS there tore the facts strip and doubled the FAQ's lines (2026-12-01).
 # The hand-written variants may still style them.
 FINISHED = re.compile(r"(\.icon\b|\.icon-chip|\.brand-|\.metrics?\b|\.faq-item|\.select|\.stepper|\.photo-|\.hero-notes|"
-                      r"\.product-boxed|article\.product|\.story-points)")
+                      r"\.product-boxed|article\.product|\.story-points|\.stage|\.moment|\.tale|\.lineup|\.buy-|\.foot-r|\.size-(?:row|btn)|\.street-)")
 MULTI_COLUMN = re.compile(r"\b(repeat\(\s*([2-9]|\d{2})|\S+\s+\S+)", re.I)
 HEADING = re.compile(r"(\bh[1-4]\b|\.t-(display|h[1-4])|\.section-head|\.eyebrow)", re.I)
 

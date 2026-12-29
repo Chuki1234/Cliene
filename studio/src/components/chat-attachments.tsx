@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { FileText, Globe, ImagePlus, LoaderCircle, Paperclip, Plus, Video, X } from "lucide-react";
+import { Box, FileText, Globe, ImagePlus, LoaderCircle, Paperclip, Plus, Video, X } from "lucide-react";
 import { ATTACHMENT_ACCEPT, type Attachment, type AttachmentTools } from "@/components/attachments";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,6 +18,7 @@ const FILE_TYPES = [
   { label: "Thêm ảnh hoặc logo", icon: ImagePlus, accept: ".png,.jpg,.jpeg,.webp,.gif,.avif,.svg" },
   { label: "Thêm video", icon: Video, accept: ".mp4,.webm,.mov" },
   { label: "Thêm tài liệu", icon: Paperclip, accept: ".pdf,.txt,.md,.csv,.json" },
+  { label: "Thêm mô hình 3D (.glb)", icon: Box, accept: ".glb" },
 ];
 const ITEM = "min-h-11 cursor-pointer gap-3 rounded-xl px-3 text-sm text-fg";
 const bytes = (n: number) => n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;

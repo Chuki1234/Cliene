@@ -106,3 +106,76 @@ def complete(sections: list[Section], state: PipelineState) -> list[Section]:
     for n, s in enumerate(body):
         s.surface = "alt" if n % 2 == 0 and len(body) > 1 else None
     return out
+
+
+# ---------------------------------------------------------------- the idea, and what the user asked for in the chat
+
+def _real(state: PipelineState):
+    from Cliene.developer.real_content import RealContent  # local: keeps planner import-light
+    return RealContent.model_validate(state.real_content or {})
+
+
+def lacks(kind: str, state: PipelineState) -> str:
+    """Why a part the user asked for cannot be shown truthfully yet; "" = it can."""
+    from Cliene.developer.real_content import true_facts
+    real = _real(state)
+    if kind == "testimonials" and not real.reviews:
+        return "cần lời khách thật, Cliene không tự viết đánh giá; bạn gửi vài lời khách và tên họ"
+    if not real.given():
+        return ""
+    if kind == "faq" and not (real.faqs or real.policy):
+        return "cần câu hỏi và câu trả lời thật của cửa hàng"
+    if kind == "metrics" and len(true_facts(real)) < 2:
+        return "cần ít nhất hai con số thật"
+    if kind == "story" and not real.different:
+        return "cần vài dòng kể điều khác biệt của cửa hàng"
+    if kind == "categories" and not (state.brief or {}).get("categories"):
+        return "cần tên các danh mục"
+    return ""
+
+
+def wished(sections: list[Section], state: PipelineState) -> list[Section]:
+    """Parts asked for or refused in the chat, "tránh thẻ" (no card grid), and the page's one idea."""
+    from Cliene.agents import concept
+    from Cliene.agents.prompt_facts import said, section_wishes
+    from Cliene.developer import story_stage
+    out = list(sections)
+    for kind, add in section_wishes(said(state)).items():
+        sec = BRIEF_SECTIONS[kind]
+        here = [s for s in out if s.structure == sec.structure or s.id == sec.id]
+        if not add:
+            out = [s for s in out if s not in here]
+        elif not here and not lacks(kind, state):
+            at = next((n for n, s in enumerate(out) if s.id in ("closing-cta", "site-footer") or kind != "faq" and s.structure == "accordion"), len(out))
+            out.insert(at, sec.model_copy(deep=True))
+    if concept.no_cards(state) and not any(s.structure == "work-list" for s in out):
+        at = next((n for n, s in enumerate(out) if s.structure in ("grid-4", "bento")), None)
+        if at is not None:
+            out[at] = BRIEF_SECTIONS["work"].model_copy(deep=True, update={"id": out[at].id, "name": out[at].name, "surface": out[at].surface})
+            out = [s for n, s in enumerate(out) if n <= at or s.structure not in ("grid-4", "bento")]
+    out = story_stage.sections(state, out)
+    kept = [s for n, s in enumerate(out) if n == 0 or s.structure != out[n - 1].structure]
+    return kept if len(kept) >= 3 else sections
+
+
+def asked_3d(state: PipelineState) -> bool:
+    from Cliene.agents import concept
+    from Cliene.developer.motion_js import wants_3d
+    return wants_3d(state.raw_prompt or "") if state.mode == "clone" else concept.asked_3d(state)
+
+
+def direction(state: PipelineState) -> list[str]:
+    from Cliene.agents import concept
+    return [] if state.mode == "clone" else concept.direction(state)
+
+
+def heading_font(state: PipelineState) -> str | None:
+    """The font the user named; a bold page built on an idea gets a display face that carries Vietnamese."""
+    from Cliene.agents import concept
+    named = (state.brief or {}).get("heading_font")
+    return named or ("Phudu" if state.pillars.theme == "neo-brutalist" and concept.active(state) else None)
+
+
+def missing_md(state: PipelineState) -> list[str]:
+    from Cliene.agents import missing
+    return missing.product_md(state)

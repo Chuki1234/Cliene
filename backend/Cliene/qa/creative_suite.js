@@ -114,6 +114,7 @@
     sections: sections.map((s) => s.getAttribute("data-swarm-section")),
     narrow, h1: levels.filter((l) => l === 1).length, headingSkips: skips,
     ctaFound: ctas.length, ctaAbove, brand,
+    missingItems: (expect.items || []).filter((i) => !fold(document.body.textContent).includes(fold(i))),  // the products the user named
     broken, noAlt, dupImages, dupWhere, cardPhotos, screens: screens.length, dupScreens, dupScreenText,
     typeSizes: [...sizes].sort((a, b) => a - b), weights: [...weights].sort(), radii: [...radii].sort((a, b) => a - b),
     smallBody, longestLine: longest, longestText, smallTaps, smallWhere,
