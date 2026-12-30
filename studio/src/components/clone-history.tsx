@@ -26,6 +26,22 @@ export function useCloneSessions(refresh: string): Saved[] | null {
   return rows;
 }
 
+export type Kept = { id: string; title: string; step: string; done: boolean; updated_at: string };
+
+/** Creative mode: finished sessions the backend keeps on disk, also those made in another browser. */
+export function useCreativeSessions(refresh: string): Kept[] {
+  const [rows, setRows] = useState<Kept[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetch(`${BACKEND_HTTP}/creative/sessions`)
+      .then((r) => r.json())
+      .then((d) => { if (alive) setRows(d.sessions ?? []); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [refresh]);
+  return rows;
+}
+
 /** The saved conversation of a Clone session, as thread items (answers and Cliene's notices). */
 type SavedMessage = { role: "user" | "assistant"; kind: string; text: string; step: string | null;
   payload?: { url?: string; status?: string | null } | null };

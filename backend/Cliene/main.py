@@ -45,7 +45,7 @@ from Cliene.developer import photo_search
 from Cliene.design.reference_vision import build_screenshot_reader
 from Cliene.developer.stylist import build_stylist
 from Cliene.qa.section_eye import build_section_eye
-from Cliene import previews
+from Cliene import creative_history, previews
 from Cliene.developer import publish, uploads
 from Cliene.developer.template import app_dir_for, template_zip
 from Cliene.clone.preview import page_preview
@@ -573,6 +573,7 @@ async def resume(session_id: str, value) -> dict:
         await history.record_answer((await runner.snapshot(session_id))["pipeline"], value)
         RUNNING.add(session_id)
         try:
+            await viewer.release(session_id)  # a build starts its own dev server on the same app
             snap = await runner.answer(session_id, value, on_progress=progress)
         finally:
             RUNNING.discard(session_id)
@@ -580,6 +581,7 @@ async def resume(session_id: str, value) -> dict:
     await broadcast(session_id, to_message(snap))
     await announce_page(session_id, snap)
     photograph(session_id, snap)
+    creative_history.save(WORKSPACES, snap, CHATS[session_id])
     return snap
 
 
@@ -604,6 +606,29 @@ async def restore_clone(session_id: str) -> None:
         await history.add_event(session_id, "restored", p.step.value, {"step": p.step.value})
     except Exception as e:  # noqa: BLE001 — a bad saved state must not lock the user out: start fresh
         log.warning("could not restore clone session %s: %s", session_id, e)
+
+
+RESTORED: set[str] = set()  # Creative pages put back from disk: opened by their link, not in a new browser tab
+
+
+async def restore_creative(session_id: str) -> None:
+    """A handed-over Creative session this process does not know: back at B12 (creative_history.py)."""
+    if (await runner.snapshot(session_id))["pipeline"] is not None:
+        return
+    if (kept := creative_history.load(WORKSPACES, session_id, page_link(session_id))) is None:
+        return
+    p, lines = kept
+    async with LOCKS[session_id]:
+        await (await runner.graph()).ainvoke({"pipeline": p}, runner._config(session_id))
+    RESTORED.add(session_id)
+    if not CHATS[session_id]:
+        CHATS[session_id] = lines
+
+
+@app.get("/creative/sessions")
+async def creative_sessions() -> dict:
+    """Finished Creative sessions kept on disk (newest first) for the Studio's history and library."""
+    return {"sessions": await asyncio.to_thread(creative_history.sessions, WORKSPACES)}
 
 
 @app.get("/clone/sessions")
@@ -772,7 +797,7 @@ async def restore(session_id: str, snap: dict) -> None:
         return
     p = snap["pipeline"]
     question = snap["question"] or {}
-    if build and p and question.get("kind") == "handover" and p.preview_url and not build.has_session(session_id):
+    if build and p and question.get("kind") == "handover" and p.preview_url and not build.has_session(session_id) and session_id not in RESTORED:
         asyncio.get_running_loop().create_task(_reopen(session_id))
 
 
@@ -868,6 +893,7 @@ async def session_ws(ws: WebSocket, session_id: str) -> None:
         # while the first is still starting it, the state has no question and nothing would ever update it.
         async with OPENING[session_id]:
             await restore_clone(session_id)
+            await restore_creative(session_id)
             snap = await runner.start(session_id)  # inside: the tab may close at once
         for line in CHATS[session_id]:  # a reopened tab or a restarted backend: the conversation so far
             await ws.send_json({"type": "chat", "role": line["role"], "text": line["text"], "replay": True,

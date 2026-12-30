@@ -3,8 +3,9 @@
 The build's own dev server (localhost:3001…) lives only while that session's build runtime holds it: the next
 session takes the port and a backend restart ends it. The link Cliene sends in the chat therefore points at the
 backend — `<public>/sessions/<id>/page` — which redirects to a dev server for that session's app
-(`workspaces/<id>/app`): the build's own one while it is running, otherwise one started on demand. A few viewers
-are kept warm; the least recently opened is stopped beyond that.
+(`workspaces/<id>/app`): the build's own one while it is running, otherwise one started on demand. Ten viewers
+are kept warm (about 0.5 GB each) so a library opened side by side stays: a stopped one frees its port, and the tab
+still open on it would show the next page. The least recently opened is stopped beyond that.
 """
 
 from __future__ import annotations
@@ -50,7 +51,7 @@ def app_dir(root: Path, session_id: str) -> Path | None:
 
 
 class PageViewer:
-    def __init__(self, root: Path, runtime=None, keep: int = 3):
+    def __init__(self, root: Path, runtime=None, keep: int = 10):
         self.root, self.runtime, self.keep = root, runtime, keep
         self._servers: OrderedDict[str, DevServer] = OrderedDict()
         self._locks: dict[str, asyncio.Lock] = {}
@@ -80,6 +81,12 @@ class PageViewer:
                 _, old = self._servers.popitem(last=False)
                 await old.stop()
             return server.url
+
+    async def release(self, session_id: str) -> None:
+        """Two `next dev` cannot share one app: stop the viewer before a build works in it."""
+        async with self._locks.setdefault(session_id, asyncio.Lock()):
+            if server := self._servers.pop(session_id, None):
+                await server.stop()
 
     async def stop_all(self) -> None:
         for s in list(self._servers.values()):

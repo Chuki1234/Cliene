@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tip } from "@/components/ui/tooltip";
 import { ModeSwitch } from "@/components/mode-switch";
 import { PipelineConsole, type Status } from "@/components/pipeline-console";
-import { useCloneSessions, STATUS, type Saved } from "@/components/clone-history";
+import { useCloneSessions, useCreativeSessions, STATUS, type Kept, type Saved } from "@/components/clone-history";
 import { foldSidebar, go, goBack, goForward, goNew, setSessionMode, useLocalSessions, useNav, useSidebarFolded, type Mode, type SessionRow } from "@/lib/sessions";
 
 const BACKEND_HTTP = (process.env.NEXT_PUBLIC_BACKEND_WS ?? "ws://localhost:8100").replace(/^ws/, "http");
@@ -30,15 +30,21 @@ const hostOf = (url?: string | null) => {
 };
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
-/** This browser's sessions, plus the Clone sessions the backend saved earlier; newest first. */
-function merge(local: SessionRow[], saved: Saved[] | null): Row[] {
+/** This browser's sessions, plus the sessions the backend saved (Clone: all, Creative: finished ones); newest first. */
+function merge(local: SessionRow[], saved: Saved[] | null, kept: Kept[]): Row[] {
   const mine = new Set(local.map((r) => r.id));
-  const rows: Row[] = local.map((r) => ({ ...r, sub: r.error ? "Gặp lỗi" : r.done ? "Đã hoàn chỉnh" : `Bước ${r.stepNo}/12` }));
+  const named = new Map(kept.map((k) => [k.id, k.title]));
+  const rows: Row[] = local.map((r) => ({ ...r, title: named.get(r.id) ?? r.title, sub: r.error ? "Gặp lỗi" : r.done ? "Đã hoàn chỉnh" : `Bước ${r.stepNo}/12` }));
   for (const s of saved ?? []) {
     if (mine.has(s.id)) continue;
     rows.push({ id: s.id, mode: "clone", title: s.title || hostOf(s.url) || s.id, step: s.step, stepNo: Number(s.step?.slice(1)) || 1,
       done: s.status === "handed-over" || s.status === "finished", error: s.status === "error", url: s.url, score: s.fidelity,
       updated_at: s.updated_at, sub: STATUS[s.status] ?? s.status });
+  }
+  for (const k of kept) {
+    if (mine.has(k.id)) continue;
+    rows.push({ id: k.id, mode: "creative", title: k.title, step: k.step, stepNo: Number(k.step.slice(1)) || 12,
+      done: k.done, updated_at: k.updated_at, sub: k.done ? "Đã hoàn chỉnh" : "Chưa đạt kiểm tra" });
   }
   return rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 }
@@ -49,10 +55,11 @@ export function StudioShell() {
   const { place, canBack, canForward } = useNav();
   const local = useLocalSessions();
   const saved = useCloneSessions(place.id);
+  const kept = useCreativeSessions(`${place.id}:${place.library ? 1 : 0}`);
   const folded = useSidebarFolded();
   const [drawer, setDrawer] = useState(false); // phones
   const [status, setStatus] = useState<Status>("connecting");
-  const rows = useMemo(() => merge(local, saved), [local, saved]);
+  const rows = useMemo(() => merge(local, saved, kept), [local, saved, kept]);
   const row = rows.find((r) => r.id === place.id);
   const blank = !row; // nothing sent in it yet
 
