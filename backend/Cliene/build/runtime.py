@@ -29,6 +29,7 @@ from Cliene import frame
 from Cliene.agents.planner import Section
 from Cliene.attachments import AttachmentStore
 from Cliene.design.dept import TokenChange, TokenFile, fix_contrast, repair
+from Cliene.developer import english
 from Cliene.developer.content import PageCopy, copy_for
 from Cliene.developer.order import order_file
 from Cliene.developer.site import SiteInfo, site_file
@@ -585,6 +586,7 @@ export async function GET() {
             s.workspace.write(Step.B9_DEVELOP, routes_file(copy.routes))
             if copy.site:
                 s.workspace.write(Step.B9_DEVELOP, site_file(SiteInfo(**copy.site)))
+        await english.fill(s.workspace)  # Creative: no Vietnamese is left in the site's files
 
     async def _scenes(self, session: str, section: Section) -> None:
         """Clone, the user's own page: what its rebuilt 3D scenes need before the section is written — the

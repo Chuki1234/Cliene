@@ -164,7 +164,7 @@ DEAD_LINKS_JS = """() => [...document.querySelectorAll('a[href]')].flatMap((a) =
   const href = a.getAttribute('href') || '';
   const here = href.startsWith('#') || (href.startsWith('/#') && location.pathname === '/');
   const id = href.slice(href.indexOf('#') + 1);
-  const dead = href === '#' || href === '' || (here && id && id !== 'dat-hang' && !document.getElementById(decodeURIComponent(id)));
+  const dead = href === '#' || href === '' || (here && id && id !== 'dat-hang' && id !== 'order' && !document.getElementById(decodeURIComponent(id)));
   return dead ? [[(a.textContent || a.getAttribute('aria-label') || '').trim(), href]] : [];
 })"""
 

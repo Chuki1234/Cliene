@@ -17,7 +17,7 @@ SELLS = (Domain.ECOMMERCE, Domain.BOOKING)
 
 def gaps(p: PipelineState) -> list[tuple[str, str]]:
     """(what is missing, what the page does until then). Nothing here is ever invented on the page."""
-    from Cliene.developer import story_stage  # local: the developer side reads the agents
+    from Cliene.developer import atelier, story_stage  # local: the developer side reads the agents
     from Cliene.developer.uploads import own_files
     if p.mode is BuildMode.CLONE:
         return []
@@ -38,6 +38,8 @@ def gaps(p: PipelineState) -> list[tuple[str, str]]:
         out.append(("Ảnh hoặc file 3D (.glb) thật" if what != "planet" else "File 3D (.glb) chi tiết hơn, nếu có", "vật thể 3D trên trang do Cliene vẽ minh họa, không phải đồ thật của bạn"))
         if story_subject.action(p) == "read":
             out.append(("Nội dung đầy đủ của từng bài", "trang mới có tên bài, chưa có bài để mở ra đọc"))
+    elif not pictures and atelier.models(p.raw_prompt or ""):
+        out.append(("Ảnh chụp thật của sản phẩm", "hình sản phẩm trên trang là mô hình 3D do Cliene vẽ minh họa, không có logo hãng"))
     elif not pictures and p.domain is not Domain.SAAS:
         out.append(("Ảnh thật của sản phẩm" if shop else "Ảnh thật của nơi làm việc", "đang dùng ảnh mẫu, đổi được sau khi dựng"))
     if not real.contact:

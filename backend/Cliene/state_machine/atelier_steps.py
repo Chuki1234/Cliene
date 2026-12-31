@@ -27,6 +27,7 @@ from Cliene.agents import concept as _concept
 from Cliene.agents.consultant import Option, Question, asks_to_pick, fold
 from Cliene.agents.llm import LLMConfig, LLMError, OpenAICompatChat
 from Cliene.developer import atelier as A
+from Cliene.developer import english
 from Cliene.developer.nextjs import WorkspaceFile, routes_file
 from Cliene.developer.order import order_file
 from Cliene.developer.site import SiteInfo, site_file
@@ -234,6 +235,8 @@ def app_files(files: dict[str, str]) -> list[WorkspaceFile]:
 def put(build, p: PipelineState, copy, route: str) -> None:
     ws = build._s(p.session_id).workspace
     files = [*app_files(p.atelier["files"]), WorkspaceFile(path="app/match.css", content=tokens(p.atelier["idea"]))]
+    files += [WorkspaceFile(path=f"components/atelier/{name}.ts", content=(A.ASSETS / f"{name}.ts").read_text(encoding="utf-8"))
+              for name, _ in A.models(brief(p)) if f"./{name}" in p.atelier["files"][A.TSX]]
     if copy.order:
         files += [order_file(copy.order), routes_file(copy.routes)]
     if copy.site:
@@ -343,7 +346,12 @@ async def build(p: PipelineState, deps, context) -> dict:
         p.preview_url = await rt.start_app(p.session_id, project, spec, route, [x["url"] for x in a["photos"]])
         a["spent"], a["round"] = 0.0, LOOKS if a.get("files") else 0  # a refinement: what was asked, then only what broke
     urls = [x["url"] for x in a["photos"]]
-    block = A.brief_block(brief(p), A.Idea(a["idea"]), [i.name for i in copy.items] if _concept.names(p) else [], a["photos"], action=copy.cta if isinstance(getattr(copy, "cta", None), str) else "")
+    form, action, routes = [i.name for i in copy.items] if _concept.names(p) else [], label(p, copy.cta), None
+    if english.on(p, deps):
+        ws = rt._s(p.session_id).workspace
+        *form, action = await english.names(ws, [*form, action])
+        routes = {"privacy policy": "/policies"}
+    block = A.brief_block(brief(p), A.Idea(a["idea"]), form, a["photos"], routes, action, "English" if english.on(p, deps) else "Vietnamese")
 
     def paid(page: A.Page) -> None:
         a["spent"] = round(a.get("spent", 0) + page.cost, 4)
@@ -370,8 +378,12 @@ async def build(p: PipelineState, deps, context) -> dict:
     seen = {"problems": [], "shots": [], "text": "", "form": "", "sections": []}
     if not unsafe:  # code that breaks the rules is never run, only sent back
         put(rt, p, copy, route)
+        if english.on(p, deps):
+            await english.fill(rt._s(p.session_id).workspace)
         await asyncio.sleep(1.5)
         seen = await look(rt, p.session_id)
+        if english.on(p, deps):
+            seen["problems"] += [f"“{x.strip()[:70]}” is Vietnamese: the page is in English" for x in seen["text"].splitlines() if english.RUNNING.search(x)][:8]
     problems = unsafe + seen["problems"]
     if not problems:
         a["good"] = dict(a["files"])  # the last version that runs clean
@@ -486,6 +498,25 @@ def rethink(p: PipelineState, feedback: str) -> bool:
         p.atelier = None
         return True
     return False
+
+
+_LABEL = re.compile(r"nút chính[^\"“”\n]{0,30}[\"“]([^\"“”\n]{2,30})[\"”]", re.I)
+
+
+def label(p: PipelineState, cta: str) -> str:
+    """The main button's words: the last ones the owner put in quotes in the chat, else the brief's."""
+    said = [m[1].strip() for t in p.plan_feedback for m in _LABEL.finditer(t)]
+    return said[-1] if said else cta
+
+
+def only_said(p: PipelineState, spec):
+    """The form of a written page offers what the owner named, at the owner's price or none: never a sample product."""
+    from Cliene.agents import story_subject
+    spec = spec.model_copy(update={"title": label(p, spec.title)})
+    if spec.kind == "booking" or story_subject.real(p).items:
+        return spec
+    names = list((p.brief or {}).get("products") or [])
+    return spec.model_copy(update={"items": [(n, "") for n in names], "item_required": bool(names)})
 
 
 def refine(p: PipelineState, feedback: str) -> dict | None:

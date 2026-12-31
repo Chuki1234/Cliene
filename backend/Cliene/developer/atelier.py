@@ -16,12 +16,34 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from pathlib import Path
 from dataclasses import dataclass, field
 
+from Cliene.developer.english import VIET
 from Cliene.agents.llm import LLMError, parse_json_object
 
 TSX, CSS = "components/atelier/Page.tsx", "components/atelier/page.css"
 MAX_OUTPUT = 48000
+
+# ------------------------------------------------------------------ models ready to use
+
+ASSETS = Path(__file__).parent / "assets" / "atelier"
+# Things that are hard to draw well in one go, made once with care. The page decides pose, crop, light and purpose: a model is a
+# material like a photograph, never a layout. (word in the brief, module, what the writer is told)
+MODELS = [(re.compile(r"\b(?:macbooks?|laptops?|notebook computers?|máy tính xách tay)\b", re.I), "laptop", """./laptop: a photoreal thin aluminium laptop (Three.js, no maker's logo, an illustration).
+  import { createLaptop, type Laptop, type Pose } from "./laptop";   call it inside an effect; it returns null without WebGL (then show type or a CSS drawing)
+  const l = createLaptop(divRef.current, { kind: "air" | "pro", open: 108, turn: -24, tilt: 12, zoom: 1, finish: "#d9dadc", light: 1 });   the div needs a size; the canvas is transparent
+  l.pose({ open, turn, tilt, zoom, x, y, look }, seconds)   open 0 closed..110 in use; turn degrees, 0 front, 180 back of the lid; tilt 0 level..90 from above;
+    zoom 1 = about 60% of the box, 3 = a detail; x / y -1..1 shifts it; look "body" | "keyboard" | "screen" | "edge" | "hinge" stays centred. seconds 0 while a scroll or drag drives it
+  l.finish("#hex")  metal colour · l.light(0..1)  0 = dark room with the display glowing · l.dispose() on unmount
+  l.screen((ctx, w, h) => { ... })  paints the 1600x1040 display with canvas 2D: draw a real, detailed interface or picture there, redraw when it changes
+  Several may exist, at most 3 on a page. Drive poses from ONE requestAnimationFrame-throttled scroll handler. Give its div role="img" and an aria-label,
+  or role="slider" when the visitor turns it. Do not build another laptop from boxes, and do not claim it is a photograph.""")]
+
+
+def models(brief: str) -> list[tuple[str, str]]:
+    return [(name, told) for words, name, told in MODELS if words.search(brief)]
+
 
 # ------------------------------------------------------------------ the idea
 
@@ -57,6 +79,11 @@ What sets award-winning sites apart (152 Sites of the Day read, December 2026):
 - Events: the page looks like the event's own object (ticket, stamp, invitation) with date, place and ticket button always in sight.
   Culture: the piece first, the interface steps back. Fashion: people wearing it, a clear attitude. Offers: one message, one game, one action.
   Companies: a dry matter becomes one visual rule. Technology: the page shows the product working, not a still screenshot on a gradient.
+- One product, high price (launch pages): one claim per part and each claim SHOWN by the product itself, not told; the product changes scale
+  hard between parts (whole, then a crop so close that it becomes a landscape); light, dark and light again gives the rhythm; statement type of
+  80-110px stands alone, details are small and grey beside it; colour choice changes the real object; price and buy stay in sight from the
+  first screen to the last; every number carries its condition in a footnote; a sober comparison with the sibling model closes the sale.
+  A reseller cannot out-shout the maker. It wins by what the maker will not do: help choose honestly, say who should NOT buy it, answer with numbers.
 - One main effect with a job to do, everything else quiet. The material comes from the real things of the subject. The idea reaches the footer.
 - Worn out, not allowed: one or two giant words with a circle behind and objects in a row; small copy bottom left and one button in the middle;
   a 3D product floating with nothing to do.
@@ -112,7 +139,8 @@ def parse_ideas(raw: dict) -> list[Idea]:
 def invent(chat, brief: str, used: list[tuple[tuple, str]] = (), max_tokens: int = 9000) -> tuple[Idea, list[Idea], float]:
     """The idea to build, all ideas, and the cost. `used`: the marks and names of the pages made before."""
     earlier = "\n".join(f"- {n}: layout {m[0]}, lead {m[1]}, move {m[2]}" for m, n in used) or "(none)"
-    ask = f"# Brief, the client's own words\n{brief}\n\n# Pages this studio already made: do not repeat their form\n{earlier}"
+    have = "".join(f"\n\n# A 3D model you may use, finished and photoreal\n{told}" for _, told in models(brief))
+    ask = f"# Brief, the client's own words\n{brief}{have}\n\n# Pages this studio already made: do not repeat their form\n{earlier}"
     spent, last = 0.0, []
     for _ in range(2):
         r = chat.complete(IDEA_SYSTEM, ask, max_tokens=max_tokens, temperature=0.9)
@@ -148,7 +176,9 @@ Craft you are judged on:
   drawing. If you cannot draw a thing well, use type, line, pattern or the photographs given instead.
 - Motion: few, meaningful, 200-900ms, custom easing; everything is readable with prefers-reduced-motion and before JS runs.
 - 375px is designed, not squeezed: other composition, targets ≥ 48px and 8px apart, no sideways scroll of the page.
-- Copy: Vietnamese unless the brief is in another language; specific, calm, short. No slogans, no "Khám phá", no exclamation marks,
+- Copy: natural English, as a good native copywriter writes it, also when the brief is Vietnamese (or the language named under LANGUAGE);
+  names of people, places and brands keep their accents, titles and products are put into English, 5h30 is 5:30 AM, prices stay in ₫
+  (185,000₫) and are never converted; specific, calm, short. No slogans, no "Khám phá", no exclamation marks,
   no emoji, no em-dashes.
 
 Truth: use only facts, names, prices, dates and numbers that are in the brief. Never invent reviews, addresses, phone numbers, people,
@@ -202,7 +232,7 @@ def parse_files(text: str) -> dict[str, str]:
     return files
 
 
-ALLOWED = {"react", "next/link", "three", "gsap", "gsap/ScrollTrigger", "./page.css", "@/components/OrderDialog"}
+ALLOWED = {"react", "next/link", "three", "gsap", "gsap/ScrollTrigger", "./page.css", "@/components/OrderDialog", *(f"./{name}" for _, name, _ in MODELS)}
 _IMPORT = re.compile(r"""(?:^|\n)\s*import\s+(?:type\s+)?(?:[^'";]*?\s+from\s+)?["']([^"']+)["']""")
 _DYNAMIC = re.compile(r"""import\s*\(\s*(?:["']([^"']+)["'])?""")
 FORBIDDEN = re.compile(r"\b(require\s*\(|process\b|child_process|eval\s*\(|new\s+Function|fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|"
@@ -228,7 +258,7 @@ def check(files: dict[str, str], photos: list[str] = ()) -> list[str]:
         u = u[0] or u[1]
         if not (u.startswith(("https://fonts.googleapis.com/", "data:image/svg+xml", "#")) or u in photos):
             bad.append(f"address not allowed in the stylesheet: {u[:90]}")
-    if poor := [f for f in NO_VIETNAMESE if f in css.replace("+", " ")]:
+    if VIET.search(tsx) and (poor := [f for f in NO_VIETNAMESE if f in css.replace("+", " ")]):
         bad.append(f"no Vietnamese glyphs in {', '.join(poor)}: choose another family")
     if '"use client"' not in tsx[:200] and "'use client'" not in tsx[:200]:
         bad.append('Page.tsx must start with "use client"')
@@ -245,20 +275,23 @@ def _fold(s: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn").replace("đ", "d").lower()
 
 
-_MONEY = re.compile(r"\d[\d.,]*\s?(?:₫|đ|vnd|%|km\b|phút|ngày|năm|tuổi|người|buổi|gói|g\b)", re.I)
+_MONEY = re.compile(r"\d[\d.,]*\s?(?:₫|đ|vnd|%|km\b|phút|ngày|năm|tuổi|người|buổi|gói|g\b|min(?:ute)?s?\b|hours?\b|days?\b|years?\b|people\b|sessions?\b|members?\b|kg\b)", re.I)
 
 
 def invented(shown: str, brief: str) -> list[str]:
     """Numbers with a unit that the page shows and the owner never said."""
     said = {re.sub(r"\D", "", n) for n in re.findall(r"\d[\d.,]*", brief)}
-    return sorted({m[0] for m in _MONEY.finditer(shown) if re.sub(r"\D", "", m[0]) not in said})
+    # a share worked out live from the owner's own figures is fine when the brief asks for it and the page calls it an estimate
+    worked_out = re.search(r"ước tính|estimate", brief, re.I) and re.search(r"ước tính|estimate", shown, re.I)
+    return sorted({m[0] for m in _MONEY.finditer(shown) if re.sub(r"\D", "", m[0]) not in said and not (worked_out and m[0].rstrip().endswith("%"))})
 
 
-def brief_block(brief: str, idea: Idea, form: list[str], photos: list[dict], routes: dict[str, str] | None = None, action: str = "") -> str:
+def brief_block(brief: str, idea: Idea, form: list[str], photos: list[dict], routes: dict[str, str] | None = None, action: str = "", lang: str = "English") -> str:
     shots = "\n".join(f"- {p['url']} · {p.get('w', '?')}x{p.get('h', '?')} · {p.get('alt') or p.get('shows') or ''}" for p in photos) or "(none: use type, line and drawing)"
-    return (f"# Brief, the client's own words\n{brief}\n\n# The approved idea\n{json.dumps(idea.data, ensure_ascii=False, indent=1)}\n\n"
+    return (f"# LANGUAGE of every word on the page, alt texts and aria-labels included: {lang}\n\n# Brief, the client's own words\n{brief}\n\n# The approved idea\n{json.dumps(idea.data, ensure_ascii=False, indent=1)}\n\n"
             f"# FORM items for openOrder\n{', '.join(form) or '(no items: call openOrder())'}\nMain action label: {action or 'as in the brief'}\n\n"
-            f"# PHOTOS (free licence, checked)\n{shots}\n\n# ROUTES\n{json.dumps(routes or {'privacy policy': '/chinh-sach'}, ensure_ascii=False)}")
+            + "".join(f"# MODEL, ready to import\n{told}\n\n" for _, told in models(brief))
+            + f"# PHOTOS (free licence, checked)\n{shots}\n\n# ROUTES\n{json.dumps(routes or {'privacy policy': '/chinh-sach'}, ensure_ascii=False)}")
 
 
 def write(chat, block: str, photos: list[str] = (), max_tokens: int = MAX_OUTPUT, effort: str | None = None) -> Page:

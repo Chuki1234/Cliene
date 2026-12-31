@@ -33,6 +33,13 @@ WORD = re.compile(r"(?:chữ|tiêu đề|headline|slogan|dòng chữ)[^\"“”.
 
 MAX_ITEMS = 8
 
+# A price in another currency, on a list line of its own: "- MacBook Pro 14 inch, chip M6: từ $1,999" (one such line is enough)
+FOREIGN = re.compile(r"^[ \t]*(?:[-•*]|\d+[.)])[ \t]*(?P<name>[^:|\n]{2,60}?)\s*[:|–]\s*(?P<from>(?:từ|from)\s+)?(?P<price>(?:US)?[$€£]\s?\d[\d.,]*\d|\d[\d.,]*\s?(?:USD|EUR|GBP|€|£))[ \t]*[.;]?[ \t]*$", re.I | re.M)
+
+
+def foreign(text: str) -> list[RealItem]:
+    return [RealItem(name=m["name"].strip(), price=("Từ " if m["from"] else "") + m["price"].strip()) for m in FOREIGN.finditer(text or "")][:MAX_ITEMS]
+
 
 def sentences(text: str) -> list[str]:
     """Split at line ends, semicolons and full stops that end a sentence (never inside 790.000đ)."""
@@ -113,7 +120,7 @@ def opening_word(text: str) -> str:
 def facts(text: str) -> RealContent:
     from Cliene.agents.story_subject import listed  # local: that module reads this one
     name, entries, tickets, terms = listed(text)  # a list under its own heading, with or without prices
-    return RealContent(items=entries or items(text), sizes=sizes(text), avoid=avoid(text), list_name=name, tickets=tickets, terms=terms)
+    return RealContent(items=foreign(text) or entries or items(text), sizes=sizes(text), avoid=avoid(text), list_name=name, tickets=tickets, terms=terms)
 
 
 def merge(real: RealContent, known: dict | None) -> RealContent:

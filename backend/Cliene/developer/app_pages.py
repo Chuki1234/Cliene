@@ -29,9 +29,14 @@ _SPOKEN = r"(?:tr|triệu)(?:\d{1,3}(?!\d)|\s+\d{1,3}(?=\s*(?:$|/|đ|₫)))"  # 
 _SCALED = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:(?=" + _SPOKEN + r")(?:tr|triệu)\s*(?P<rest>\d{1,3})|(?P<unit>k|nghìn|ngàn|tr|triệu)(?!\w))", re.I)
 
 
+FOREIGN = re.compile(r"[$€£]|\b(?:USD|EUR|GBP)\b", re.I)
+
+
 def _amount(price: str) -> int | None:
     """₫ amount of a price as Vietnamese shops write it: "120.000đ", "85k", "1,5tr", "2 triệu", "Từ 200.000₫"."""
     text = (price or "").strip()
+    if FOREIGN.search(text):  # never read as đồng
+        return None
     if m := _SCALED.search(text):
         if m["rest"]:  # "1tr050" = 1.050.000, "1tr5" = 1.500.000
             value = round(float(f"{re.split('[.,]', m.group(1))[0]}.{m['rest']}") * 1_000_000)
@@ -50,6 +55,8 @@ def format_price(price: str) -> str:
     """One way of writing prices on a page: "85k" -> "85.000₫", "1,5tr" -> "1.500.000₫", "Từ 200000" ->
     "Từ 200.000₫", "85k/hộp" -> "85.000₫/hộp". Anything not read as a price ("Liên hệ") is kept as written."""
     text = (price or "").strip()
+    if FOREIGN.search(text):  # "$1,999" stays in its own currency
+        return text
     m = _PRICE.search(text)
     if not m:
         return text

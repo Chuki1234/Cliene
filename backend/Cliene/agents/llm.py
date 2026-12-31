@@ -56,6 +56,8 @@ def fatal_reason(error: Exception) -> str | None:
         code = int(m.group(1))
     if code == 402:
         return "Tài khoản AI hết hạn mức (lỗi 402). Nạp thêm tiền hoặc đổi key trong backend/.env."
+    if code == 403 and re.search(r"limit exceeded|key limit", str(error), re.I):  # the key is fine: its own spending limit is used up
+        return "Key AI đã dùng hết hạn mức chi tiêu bạn đặt cho nó (lỗi 403). Tăng giới hạn của key trên openrouter.ai, hoặc chờ kỳ sau."
     if code in (401, 403):
         return f"Key AI không hợp lệ hoặc bị từ chối (lỗi {code}). Kiểm tra CHROMASWARM_LLM_API_KEY trong backend/.env."
     return None

@@ -27,6 +27,7 @@ FIRST_PORT = 3001
 class Workspace:
     def __init__(self, root: Path):
         self.root = root
+        self.words: dict[str, str] | None = None  # developer/english.py: Creative sites are written in English
 
     def _check(self, step: Step, tool: str) -> None:
         if tool not in tools_for(step):
@@ -35,6 +36,9 @@ class Workspace:
     def write(self, step: Step, f: WorkspaceFile) -> Path:
         tool = {TOKENS_PATH: "write_tokens", STYLE_PATH: "write_style_layer"}.get(f.path, "write_workspace_file")
         self._check(step, tool)
+        if self.words is not None:
+            from Cliene.developer import english  # local: import order
+            f = WorkspaceFile(path=english.place(f.path), content=english.render(f.path, f.content, self.words))
         target = (self.root / f.path).resolve()
         if self.root.resolve() not in target.parents:
             raise GateError(f"refusing to write outside the workspace: {f.path}")

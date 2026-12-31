@@ -144,6 +144,7 @@ class Deps(BaseModel):
     section_eye: Any = None  # qa/section_eye.SectionEye: each section shot and judged right after it is built
     compose: bool = False  # B10 blind composition layer (off: it broke QA in every live run; the eyes fix by sight)
     creative_director: Any = None  # (state) -> validated Creative direction; None = offline rules
+    english: Any = None  # developer/english.English: Creative sites are published in English; None = in the owner's Vietnamese
     atelier: Any = None  # state_machine/atelier_steps.Atelier: Creative pages written for one brief; None = section templates
     concept: Any = None  # agents/concept.ConceptMaker: the page's one idea, asked at the start of B5; None = never asked
 
@@ -1094,6 +1095,7 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
         """Design installs the design system into the workspace (tokens only, no code)."""
         p = _copy(state)
         _, _, sections = build_context(p)
+        _english.enable(p, deps)
         try:
             other_pages = any(slug != p.selected_page for slug in p.page_routes)
             await deps.build.install_design_system(p.session_id, p.tokens_css or "",
@@ -1740,6 +1742,7 @@ class PipelineRunner:
         return await self.snapshot(session_id)
 
 
+from Cliene.developer import english as _english  # noqa: E402
 from Cliene.state_machine import atelier_steps as _atelier  # noqa: E402
 
 # Creative-only B3 steps live in their own module (state_machine/creative_steps.py); imported last, it uses this one.

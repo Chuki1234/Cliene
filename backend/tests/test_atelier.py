@@ -272,3 +272,30 @@ def test_the_form_asks_what_the_button_promises():
     assert run.kind == "lead" and not run.when and not run.time and len(run.items) == 3
     spa = form("Trang cho tiệm nail Mây.\n1. Dịch vụ: Sơn gel, 150.000đ. Đắp bột, 300.000đ.", "Đặt lịch", Domain.BOOKING)
     assert spa.when and spa.time
+
+
+def test_a_ready_model_is_offered_only_to_the_trade_that_needs_it():
+    assert [n for n, _ in A.models("Quảng cáo MacBook Air")] == ["laptop"] and not A.models("Quán cà phê Đồi Sương")
+    block = A.brief_block("MacBook Air", A.Idea({"name": "x"}), [], [])
+    assert "createLaptop" in block and "createLaptop" not in A.brief_block("Coffee", A.Idea({"name": "x"}), [], [])
+    assert (A.ASSETS / "laptop.ts").exists()
+
+
+def test_a_live_estimate_may_show_a_percentage_the_owner_never_typed():
+    assert A.invented("Battery 62%, estimate", "Pin 24 giờ, tính lại và ghi là ước tính") == []
+    assert A.invented("62% faster, estimate for 9 days", "Pin 24 giờ, ước tính") == ["9 days"]
+    assert A.invented("Battery 62%", "Pin 24 giờ") == ["62%"]
+
+
+def test_a_written_page_never_sells_sample_products_or_turns_dollars_into_dong():
+    from Cliene.agents import prompt_facts as F
+    from Cliene.developer.app_pages import _amount, format_price
+    from Cliene.developer.order import OrderSpec
+    got = F.facts("Sản phẩm và giá:\n- MacBook Pro 14 inch, chip M6: từ $1,999\n\nMacBook Air chip M5 từ $1,299 là đủ.").items
+    assert [(i.name, i.price) for i in got] == [("MacBook Pro 14 inch, chip M6", "Từ $1,999")]
+    assert format_price("Từ $1,999") == "Từ $1,999" and _amount("$1,999") is None and format_price("85k") == "85.000₫"
+    p = PipelineState(session_id="s", raw_prompt="Quảng cáo laptop", brief={"products": ["Laptop A"]})
+    spec = S.only_said(p, OrderSpec(kind="shop", brand="Táo", title="Order", item_label="x", items=[("Mẫu bán chạy", "390.000₫")]))
+    assert spec.items == [("Laptop A", "")]
+    p.plan_feedback.append('Nút chính ghi là "Order yours", không phải "Book"')
+    assert S.only_said(p, spec).title == "Order yours"
