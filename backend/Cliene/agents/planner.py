@@ -221,6 +221,8 @@ CLONE_PAGE = "clone"  # sitemap slug of the page rebuilt from the Clone-mode ref
 
 
 def page_sections(state: PipelineState) -> list[Section]:
+    if own := atelier_steps.sections(state):  # Creative: a page written whole for this brief
+        return own
     sections = base_page_sections(state)
     d = state.creative_direction
     if state.mode == "clone" or not d or d.get("page") != state.selected_page:
@@ -604,3 +606,4 @@ def render_plan_md(state: PipelineState, spec: DesignSpec) -> str:
 # Creative-only sections (work list, pricing) and the page-completeness step live in agents/page_needs.py,
 # which registers its sections into BRIEF_SECTIONS on import.
 from Cliene.agents import page_needs  # noqa: E402,F401
+from Cliene.state_machine import atelier_steps  # noqa: E402

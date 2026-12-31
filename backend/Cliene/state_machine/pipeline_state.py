@@ -274,6 +274,8 @@ class PipelineState(BaseModel):
     said: list[str] = Field(default_factory=list)  # Creative: free answers that carried wishes beyond the question asked
     # Creative: the one idea the page is built from (agents/concept.py, Concept dump + "status": offered | set | plain)
     concept: dict | None = None
+    # Creative: the page written for this brief alone (state_machine/atelier_steps.py): idea, code, rounds, cost
+    atelier: dict | None = None
     page_photos: list[dict] | None = None  # photo bot (developer/photo_bot.py): url, creator, license…
     page_photos_key: str | None = None
     # B5: Style DNA read by a vision model from the uploaded reference screenshot (design/reference_vision.py)

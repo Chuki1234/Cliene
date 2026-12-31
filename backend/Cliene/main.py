@@ -44,6 +44,7 @@ from Cliene.developer.photo_bot import build_photo_bot
 from Cliene.developer import photo_search
 from Cliene.design.reference_vision import build_screenshot_reader
 from Cliene.developer.stylist import build_stylist
+from Cliene.state_machine.atelier_steps import build_atelier
 from Cliene.qa.section_eye import build_section_eye
 from Cliene import creative_history, previews
 from Cliene.developer import publish, uploads
@@ -129,7 +130,7 @@ def state_db(env: dict[str, str] | None = None) -> Path | None:
 
 DEPS = Deps(consultant=consultant, scrape=scrape_url, build=build, copywriter=build_copywriter(), photo_bot=build_photo_bot(),
                               brief_reader=build_brief_reader(), creative_director=build_director(), concept=build_concept(), screenshot_reader=build_screenshot_reader(),
-                              stylist=build_stylist(), section_eye=build_section_eye(),
+                              stylist=build_stylist(), section_eye=build_section_eye(), atelier=build_atelier(WORKSPACES),
                               compose=os.environ.get("CHROMASWARM_COMPOSE") == "1")
 # Clone threads' graph state lives in Supabase when it is set up (clone/checkpoints.py): a restart picks a
 # Clone session up exactly where it stopped, Creative threads stay in memory. Without Supabase settings every

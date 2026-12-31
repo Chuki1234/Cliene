@@ -28,6 +28,7 @@ from Cliene.agents.layout_library import layout_options, style_in_text
 from Cliene.agents.missing import approval_text  # noqa: F401  (graph.b7)
 from Cliene.agents.prompt_facts import PARTS, facts, section_wishes
 from Cliene.agents.prompt_facts import merge as merge_real  # noqa: F401  (graph.b4)
+from Cliene.state_machine import atelier_steps as _atelier
 from Cliene.state_machine import graph as _g
 
 GROUP_LABELS = {"theme": "Phong cách", "layout": "Bố cục", "color": "Tông màu nền", "margins": "Độ thoáng",
@@ -294,6 +295,8 @@ def apply_wishes(p, feedback: str) -> dict[str, list[str]]:
     done, cannot = [], []
     if p.mode is _g.BuildMode.CLONE:
         return {"done": done, "cannot": cannot, "clone": True}
+    if _atelier.rethink(p, feedback):
+        done.append("nghĩ ý tưởng khác cho trang")
     if new := _concept.refeel(p, feedback):
         done.append(new)
     if _concept.wants_3d(feedback):

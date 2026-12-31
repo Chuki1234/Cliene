@@ -175,7 +175,7 @@ def cta(p: PipelineState) -> str:
 def action(p: PipelineState) -> str:
     """shop | ticket | code | read | explore | lead"""
     said = cta(p)  # what the button says, not the kind of site: a drinks shop's promotion gives codes
-    for kind, words in (("ticket", r"\bvé\b"), ("code", r"nhận mã|lấy mã|voucher"), ("read", r"\bđọc\b|nhận tin|nhận bài"),
+    for kind, words in (("ticket", r"\bvé\b"), ("code", r"nhận mã|lấy mã|voucher"), ("read", r"\bđọc\b|nhận (?:tin|bài|số)\b"),
                         ("explore", r"\bbay\b|khám phá|\bchơi\b|\bxem\b"), ("shop", r"\bmua\b|đặt hàng")):
         if (p.domain is not Domain.ECOMMERCE or kind in ("ticket", "code", "read")) and says(words, said):
             return kind
@@ -201,6 +201,8 @@ def order(p: PipelineState, spec):
                      when="Ngày tham quan" if visit else "")
     elif kind == "code":
         base |= dict(kind="booking")
+    elif kind == "read":  # a subscription: naming one article is optional
+        base |= dict(item_required=False)
     elif kind == "explore" or p.domain is Domain.SAAS:  # nothing to choose: only how to reach them
         base |= dict(items=[], item_required=False)
     labels = {k: v.replace("Cửa hàng", spec.brand).replace("cửa hàng", spec.brand).replace("Mã đơn", "Mã yêu cầu").replace("Đơn đặt tại", "Gửi tới")

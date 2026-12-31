@@ -223,6 +223,11 @@ async def test_interactions(page: Page, swarm: SwarmOverlay, errors: list[str], 
         await page.mouse.move(pos["x"], pos["y"])
         await page.wait_for_timeout(30 + pause)
         hovered = await _probe(page, "styleSig", sel)
+        for _ in range(3):  # a control that moves by itself (a runner on its line) has left the pointer: follow it
+            if rest != hovered or await page.evaluate("(s) => !!document.querySelector(s)?.matches(':hover')", sel) or not (at := await _probe(page, "probe", sel)):
+                break
+            await page.mouse.move(at["x"], at["y"])
+            hovered = await _probe(page, "styleSig", sel)
         if rest == hovered:
             fails.append(QaFailure(test=1, rule="no-hover", selector=sel, detail=f"“{it['label']}” không đổi style khi rê chuột",
                                    heal=f"{_sel(sel)} {{ transition: filter 200ms cubic-bezier(0.22, 1, 0.36, 1); }}\n"

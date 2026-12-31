@@ -327,7 +327,12 @@ def order_sizes(state: PipelineState) -> list[str]:
 
 def stage_of(state: PipelineState, copy: PageCopy, spec=None) -> dict:
     """The screens of a page built on one idea, and the credits its sample shoe and photos ask for."""
+    from Cliene.agents import story_subject
     from Cliene.developer.story_stage import credits, stage
+    from Cliene.state_machine import atelier_steps
+    if spec and atelier_steps.on(state):  # a page written for this brief has no stage, but the same form behind its button
+        fixed = any(re.search(r"\d ?h\d*\b|\d{1,2}:\d\d", i.note) for i in story_subject.real(state).items)
+        return {} if spec.when and not fixed else {"order": story_subject.order(state, spec)}  # an appointment is asked for unless the list has its own hours
     if not (st := stage(state, copy)):
         return {}
     act = st["action"]

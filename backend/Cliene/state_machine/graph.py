@@ -144,6 +144,7 @@ class Deps(BaseModel):
     section_eye: Any = None  # qa/section_eye.SectionEye: each section shot and judged right after it is built
     compose: bool = False  # B10 blind composition layer (off: it broke QA in every live run; the eyes fix by sight)
     creative_director: Any = None  # (state) -> validated Creative direction; None = offline rules
+    atelier: Any = None  # state_machine/atelier_steps.Atelier: Creative pages written for one brief; None = section templates
     concept: Any = None  # agents/concept.ConceptMaker: the page's one idea, asked at the start of B5; None = never asked
 
 
@@ -893,7 +894,7 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
 
     # ---------------------------------------------------------------- B5
     async def prepare_direction(p: PipelineState) -> None:
-        if p.mode is not BuildMode.CREATIVE:
+        if p.mode is not BuildMode.CREATIVE or _atelier.on(p):
             return
         if p.creative_direction and p.creative_direction.get("input_key") == direction_key(p):
             return
@@ -904,6 +905,8 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
 
     async def b5(state: GraphState) -> dict:
         p = _copy(state)
+        if (asked := await _atelier.idea(p, deps, interrupt, state.notice)) is not None:
+            return asked
         if (asked := await prepare_concept(p, deps.concept, interrupt, state.notice)) is not None:
             return asked
         await prepare_direction(p)
@@ -943,6 +946,7 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
             # the engine's tokens follow as the technical appendix the build's CSS variables come from.
             p.design_md = (render_clone_design(p.clone.design)
                            + "\n---\n\n## Phụ lục · token kỹ thuật (tokens.css, suy từ Style DNA của trang mẫu)\n\n" + p.design_md)
+        p.design_md = _atelier.idea_doc(p) + p.design_md
         p.tokens_css = render_tokens_css(spec)
         write_artifact(p, "DESIGN.md", p.design_md)
         write_artifact(p, "tokens.css", p.tokens_css)
@@ -1112,6 +1116,13 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
     async def b9(state: GraphState) -> dict:
         """One pipelined tick: Developer writes section N while Design measures N-1."""
         p = _copy(state)
+        if _atelier.on(p):  # Creative: the page is written whole for this brief
+            try:
+                return await _atelier.build(p, deps, build_context)
+            except Exception as e:
+                log.exception("B9 failed")
+                p.build_error = f"B9: {e}"
+                return {"pipeline": p, "notice": f"Lỗi khi dựng trang: {e}"}
         project, spec, sections = build_context(p)
         by_id = {s.id: s for s in sections}
         try:
@@ -1338,6 +1349,8 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
         if p.qa_passed and p.mode == BuildMode.CLONE and p.clone and getattr(deps.build, "compare", None):
             return await b11_accept(p, spec, sections)
         try:
+            if _atelier.on(p):
+                return await _atelier.master(p, deps, spec, write_artifact)
             report = await deps.build.master_qa(p.session_id, spec, creative=p.mode is not BuildMode.CLONE)
         except Exception as e:
             log.exception("B11 failed")
@@ -1586,6 +1599,8 @@ def build_graph(deps: Deps | None = None, checkpointer=None):
         fb = (data.get("feedback") or "").strip()
         if not fb:
             return {"pipeline": p, "notice": "Bạn ghi rõ điều muốn tinh chỉnh trong Studio giúp mình nhé (ví dụ: đổi sang tông tối)."}
+        if edited := _atelier.refine(p, fb):
+            return edited
         changes = feedback_changes(agent, fb, p.pillars)
         for pillar, value in changes.items():
             setattr(p.pillars, pillar, value or None)
@@ -1724,6 +1739,8 @@ class PipelineRunner:
                     await on_progress(snap)
         return await self.snapshot(session_id)
 
+
+from Cliene.state_machine import atelier_steps as _atelier  # noqa: E402
 
 # Creative-only B3 steps live in their own module (state_machine/creative_steps.py); imported last, it uses this one.
 from Cliene.state_machine.creative_steps import (  # noqa: E402,F401
