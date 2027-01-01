@@ -299,3 +299,33 @@ def test_a_written_page_never_sells_sample_products_or_turns_dollars_into_dong()
     assert spec.items == [("Laptop A", "")]
     p.plan_feedback.append('Nút chính ghi là "Order yours", không phải "Book"')
     assert S.only_said(p, spec).title == "Order yours"
+
+
+def test_a_dropped_connection_does_not_lose_what_the_client_asked(built):
+    from Cliene.agents.llm import LLMError
+    _, _, rt, root = built
+    p = ready()
+    p.atelier |= {"files": dict(FILES), "sections": ["dau"], "photos": []}
+    p.step = Step.B12_HANDOVER
+    S.refine(p, "tiêu đề đậm hơn")
+    p.step = Step.B9_DEVELOP
+    chat = Chat(EDIT)
+    real, calls = chat.complete, []
+
+    def complete(*a, **k):
+        calls.append(a[1])
+        if len(calls) == 1:
+            raise LLMError("APIConnectionError: Connection error.")
+        return real(*a, **k)
+    chat.complete = complete
+    run_b9(p, Deps(chat, root, rt))
+    assert "tiêu đề đậm hơn" in calls[1] and "#222" in p.atelier["files"][A.CSS]
+
+
+def test_a_drawing_with_no_height_is_measured():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        page = pw.chromium.launch().new_page()
+        page.set_content("<main><div class='art'><div class='host' style='height:0'><canvas style='width:300px;height:100%'></canvas></div></div>"
+                         "<canvas style='width:300px;height:200px'></canvas><div style='display:none'><canvas></canvas></div></main>")
+        assert page.evaluate(S.FLAT_JS) == ["host inside art (300x0px)"]

@@ -36,6 +36,7 @@ from Cliene.state_machine.pipeline_state import BuildMode, PipelineState, Step
 
 log = logging.getLogger(__name__)
 DEFAULT_MODEL = "anthropic/claude-sonnet-5.6"
+RETRY_S = 15    # wait before asking again after a dropped connection
 LOOKS = 2       # rounds of looking at its own page before QA
 MAX_COST = float(os.environ.get("CHROMASWARM_ATELIER_MAX_COST", "2.5"))  # USD for one build or one refinement
 TARGET = 8.0
@@ -258,6 +259,12 @@ FONTS_JS = r"""() => { const names = [...document.querySelectorAll('link[href*="
   return names.map(n => n.split(":")[0]).filter(n => !have.has(n)); }"""
 
 
+# A drawing whose box fell to nothing: the page "works", and its main picture is not there.
+FLAT_JS = r"""() => [...document.querySelectorAll('main canvas')].filter(c => c.checkVisibility()).map(c => [c, c.getBoundingClientRect()])
+  .filter(([, r]) => r.width < 40 || r.height < 40)
+  .map(([c, r]) => `${c.parentElement.className || 'canvas'} inside ${c.parentElement.parentElement?.className || 'main'} (${Math.round(r.width)}x${Math.round(r.height)}px)`)"""
+
+
 async def look(build, session: str) -> dict:
     """Type check, console errors, screenshots screen by screen, sideways scroll, the words shown, the first screen's form."""
     s = build._s(session)
@@ -283,6 +290,7 @@ async def look(build, session: str) -> dict:
                                     for x in await page.evaluate(FONTS_JS)]
                 out["text"] = await page.evaluate("() => document.querySelector('main')?.innerText || ''")
                 out["sections"] = await page.evaluate("() => [...document.querySelectorAll('main > [data-swarm-section]')].map(e => e.dataset.swarmSection)")
+            out["problems"] += [f"a 3D drawing is invisible at {w}px, its box has no size: {x}; give its parents a real height" for x in await page.evaluate(FLAT_JS)][:3]
             wide = await page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
             if wide > 1:
                 out["problems"].append(f"the page scrolls sideways by {wide}px at {w}px")
@@ -406,7 +414,13 @@ async def build(p: PipelineState, deps, context) -> dict:
         p.advance()
         return {"pipeline": p, "notice": f"B9 · Trang chạy sạch sau {a['round']} lần tự xem và sửa ({len(a['sections'])} phần)."}
     try:
-        page = await asyncio.to_thread(A.revise, chat, block, a["files"], said, problems + todo, a.get("critic") or [], seen["shots"], urls)
+        try:
+            page = await asyncio.to_thread(A.revise, chat, block, a["files"], said, problems + todo, a.get("critic") or [], seen["shots"], urls)
+        except LLMError as e:
+            if not re.search(r"connection|timeout", str(e), re.I):
+                raise
+            await asyncio.sleep(RETRY_S)  # the line dropped: what the client asked for is not lost with it
+            page = await asyncio.to_thread(A.revise, chat, block, a["files"], said, problems + todo, a.get("critic") or [], seen["shots"], urls)
     except LLMError as e:
         if a.get("good"):
             a["round"], a["todo"], a["said"] = LOOKS + 3, [], ""
